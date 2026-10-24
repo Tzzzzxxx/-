@@ -1,0 +1,1036 @@
+{
+  "count": "25",
+  "infocode": "10000",
+  "pois": [
+    {
+      "parent": "B0FFKSA4HD",
+      "address": "四海唐人街商业中心三楼(余家寨地铁站F东北口步行120米)",
+      "business": {
+        "opentime_today": "10:00-22:00",
+        "cost": "103.00",
+        "keytag": "儿童主题乐园",
+        "rating": "4.4",
+        "tel": "17792267642",
+        "rectag": "儿童主题乐园",
+        "opentime_week": "周一至周日 10:00-22:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "体育休闲服务;体育休闲服务场所;体育休闲服务场所",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0H3YU7KZ9/comment/BF8F0689_9A27_4312_9EEF_E6BDA9E88B05_L0_001_1500_200_1766890734861_46746095.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0H3YU7KZ9/comment/DD31CE13_6C9A_4DD7_A800_21B7C9B9C7DC_L0_001_1500_200_1766890734862_64208003.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0H3YU7KZ9/comment/88A23738_5B5E_46BF_A915_B0F2D2828D26_L0_001_1500_200_1762918509082_60278769.jpg"
+        }
+      ],
+      "typecode": "080000",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "安特大世界(四海唐人街购物中心店)",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.970760,34.319389",
+      "id": "B0H3YU7KZ9"
+    },
+    {
+      "parent": "B0FFF64XYR",
+      "address": "张家堡街道未央路177号旺景国际大厦1601室",
+      "business": {
+        "opentime_today": "09:00-18:00",
+        "keytag": "博物馆",
+        "rating": "4.4",
+        "business_area": "张家堡",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 09:00-18:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/91bb0b3dd860eda90000003086650034?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/f654c3810c700ccb20e8ea6a5f1309b2"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/ad16ad6673b11785a41ac0842e63e11d"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "情绪博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.947860,34.334885",
+      "id": "B0M6R931YN"
+    },
+    {
+      "parent": "",
+      "address": "连心路与凤城二路交叉口北220米",
+      "business": {
+        "opentime_today": "09:00-19:00",
+        "keytag": "博物馆",
+        "rating": "3.5",
+        "business_area": "未央路沿线",
+        "rectag": "博物馆",
+        "opentime_week": "周二至周日 09:00-19:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/12422a0d025d1b5f0000007237054066?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/a1b5002936dea5d50000007232294615?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/c82d552747d6252a0000007237058053?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "西安市青少年活动中心航空博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.948825,34.319825",
+      "id": "B0MA5ZNQ8E"
+    },
+    {
+      "parent": "B0FFFPKPIT",
+      "address": "太华南路251号",
+      "business": {
+        "opentime_today": "10:30-18:30",
+        "keytag": "博物馆",
+        "rating": "4.1",
+        "business_area": "太华路",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 10:30-18:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610102",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0FFFPKPYM/comment/74630B32_B952_4D66_9397_A9488C16A02C_L0_001_1500_200_1764909859027_42740013.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0FFFPKPYM/comment/content_media_external_file_1000563281_ss__1761366077686_25937839.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0FFFPKPYM/comment/88A24AB7_2841_4D62_BD48_5FC86CC4FAFC_L0_001_1500_200_1764909859028_76242774.jpg"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "新城区",
+      "citycode": "029",
+      "name": "大华博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.975380,34.283829",
+      "id": "B0FFFPKPYM"
+    },
+    {
+      "parent": "",
+      "address": "二环北路西段汉城湖景区内",
+      "business": {
+        "opentime_today": "09:00-18:00",
+        "keytag": "博物馆",
+        "rating": "3.9",
+        "tel": "029-86119717;13379219063",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 09:00-18:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0HKX9S04J/comment/937E97E7_DF2D_499A_B4A7_5C7D028AF8ED_L0_001_2000_150_1765585628468_83343156.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0HKX9S04J/comment/content_media_external_images_media_1000100815_ss__1744521122563_53562034.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/d97fad6c01f2afc50000006257250316?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "大风阁博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.918906,34.298811",
+      "id": "B0HKX9S04J"
+    },
+    {
+      "parent": "B001D0ZYYD",
+      "address": "自强东路585号大明宫国家遗址公园内(南侧)",
+      "business": {
+        "opentime_today": "08:30-19:00 08:30-18:00",
+        "keytag": "博物馆",
+        "rating": "4.1",
+        "business_area": "大明宫宴",
+        "rectag": "博物馆",
+        "opentime_week": "04-15至10-15 周一至周日 08:30-19:00 最晚进入18:30；10-16至04-14 周一至周日 08:30-18:00 最晚进入17:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610102",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0FFFGUG5D/comment/content_media_external_file_47993_1770165782911_20476065.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0FFFGUG5D/comment/ffbde32abeff1393d387ec069da55f20_2048_2048_80.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/3bd16182e90a01f805cde16044db9c61"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "新城区",
+      "citycode": "029",
+      "name": "丹凤门遗址博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.964173,34.281314",
+      "id": "B0FFFGUG5D"
+    },
+    {
+      "parent": "B0FFGKICPV",
+      "address": "三学街15号",
+      "business": {
+        "keytag": "博物馆",
+        "rating": "4.8",
+        "business_area": "南院门",
+        "tel": "029-87253331",
+        "rectag": "陕西最早的博物馆",
+        "opentime_week": "1月至7月,9月至12月 周一至周日 09:00-18:30；8月 周一至周日 08:30-19:00 最晚进入17:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610103",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/31b765e59af511398d4be0efcecd1598"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/afc03127a286251c0ab55521d0748d3b"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/be25df6f462800762bb42ca1a897eb59"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "碑林区",
+      "citycode": "029",
+      "name": "西安碑林博物馆",
+      "indoor": {
+        "indoor_map": "1"
+      },
+      "location": "108.952860,34.254497",
+      "id": "B001D06484"
+    },
+    {
+      "parent": "B001D0ZYYD",
+      "address": "自强东路585号大明宫国家遗址公园内(西南角)",
+      "business": {
+        "opentime_today": "09:00-17:00",
+        "keytag": "博物馆",
+        "rating": "3.9",
+        "business_area": "大明宫宴",
+        "tel": "15332426223",
+        "rectag": "涨知识圣地",
+        "opentime_week": "周一至周日 09:00-17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610102",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B001D10580/comment/content_media_external_file_144546_1749474233156_42378838.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B001D10580/comment/content_media_external_file_144546_1749474233170_49372691.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/d29a5f19a98a4e540000002705622485?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "新城区",
+      "citycode": "029",
+      "name": "西安中国书法艺术博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.958172,34.281339",
+      "id": "B001D10580"
+    },
+    {
+      "parent": "",
+      "address": "长安云北馆5楼",
+      "business": {
+        "opentime_today": "09:30-20:00",
+        "keytag": "博物馆",
+        "rating": "4.3",
+        "tel": "18149308550;18189195365",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 09:30-20:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610111",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/405f9219cafd8f2eff69dee55fd77f88"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0LBPZZLB5/comment/20260321-42576ab0f7e1f49609b664e1-8TkHHNMJoKE7PJw1bzIYmD.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0LBPZZLB5/comment/content_media_external_images_media_1000004133_ss__1740913866257_54891305.jpg"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "灞桥区",
+      "citycode": "029",
+      "name": "长安云·秦岭昆虫博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "109.017612,34.384102",
+      "id": "B0LBPZZLB5"
+    },
+    {
+      "parent": "",
+      "address": "罗高路与丰景路交叉口北180米",
+      "business": {
+        "opentime_today": "09:00-16:30",
+        "keytag": "博物馆",
+        "rating": "3.6",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周五|09:00-16:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/2afe53edee48676aa6778f05feafc528"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B001D090RA/comment/content_media_external_file_1000029127_ss__1771160490375_28431592.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/b6168bf4c786dce64c52b829ec128f21"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "汉长安城长乐宫五号建筑遗址博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.895854,34.314777",
+      "id": "B001D090RA"
+    },
+    {
+      "parent": "B001D090KR",
+      "address": "大学园区陕西科技大学图书馆东边",
+      "business": {
+        "opentime_today": "09:00-12:00 14:30-17:00",
+        "keytag": "工业博物馆",
+        "rating": "3.6",
+        "business_area": "北大学城",
+        "rectag": "工业博物馆",
+        "opentime_week": "周一至周日 09:00-12:00,14:30-17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/b37cc70a2485176ed986d637d84d5c6c"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/e539ec03fd793de29dc412152d48f3a5"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/8b784a5625b219123eb917434687db31"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "陕西科技大学西安未央校区中国轻工业博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.978925,34.378475",
+      "id": "B0FFK34JSL"
+    },
+    {
+      "parent": "",
+      "address": "友谊西路72号",
+      "business": {
+        "keytag": "博物馆",
+        "rating": "4.8",
+        "business_area": "长安路",
+        "rectag": "涨知识圣地",
+        "opentime_week": "周一,周三至周日08:30-18:00(17:00停止检票)，节假日开放时间以官方通知为准"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610103",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆|风景名胜;风景名胜相关;旅游景点",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/79db7fd7451da35ee939cb797c8f22e9"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/cf8dfe78fc744751c8df581401c2264b"
+        },
+        {
+          "title": "西安博物院",
+          "url": "http://store.is.autonavi.com/showpic/9202d90c717b42509292a1431cdf82fe"
+        }
+      ],
+      "typecode": "140100|110000",
+      "adname": "碑林区",
+      "citycode": "029",
+      "name": "西安博物院",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.941673,34.238589",
+      "id": "B001D06AOS"
+    },
+    {
+      "parent": "",
+      "address": "二环路沿线商业经济带东大街57号",
+      "business": {
+        "opentime_today": "09:00-17:00",
+        "keytag": "博物馆",
+        "rating": "4.4",
+        "tel": "029-87443378",
+        "rectag": "博物馆",
+        "opentime_week": "周一,周三至周日 09:00-17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610102",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/ab994d37927b2bbd0000003464914767?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/f49c57e143b39e110000003363660265?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/2ec65a359a4f13890000003132086241?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "新城区",
+      "citycode": "029",
+      "name": "西安市民俗博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.970703,34.261203",
+      "id": "B0FFFA8VJQ"
+    },
+    {
+      "parent": "",
+      "address": "罗高路与丰景路交叉口北360米",
+      "business": {
+        "opentime_today": "09:00-16:30",
+        "keytag": "博物馆",
+        "rating": "3.5",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 09:00-16:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/adf650cb585615744a53f2a83e7e8ec1"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0HKACISS1/comment/2eac47cfd52b37fb844707091d33f784_2048_2048_80.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/51d921132745b0eb81b25eb668a237fa"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "汉长安城长乐宫四号六号建筑遗址博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.895002,34.316268",
+      "id": "B0HKACISS1"
+    },
+    {
+      "parent": "",
+      "address": "小寨东路91号",
+      "business": {
+        "keytag": "4A景区",
+        "rating": "4.8",
+        "business_area": "小寨",
+        "tel": "4000293806;029-85253806",
+        "rectag": "被誉为华夏珍宝库",
+        "opentime_week": "4月1日至11月14日 08:30-19:00 (18:00停止检票),11月15日至3月14日周一 全天关闭(法定节假日除外), 周二至周日09:00-17:30 (16:30停止检票)"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610113",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/62a12f5596a19455be8bddea89f87bb3"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/0cfe4d22d29720d3d7730e1ae0585bd4"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/f2bb35105a79341302aaa0a329b29c25"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "雁塔区",
+      "citycode": "029",
+      "name": "陕西历史博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.955044,34.224199",
+      "id": "B001D03PEX"
+    },
+    {
+      "parent": "B001D09POZ",
+      "address": "柏树林街道骡马市1号星悦MALLF6层",
+      "business": {
+        "opentime_today": "10:00-21:00",
+        "keytag": "博物馆",
+        "rating": "4.1",
+        "business_area": "东木头市",
+        "tel": "18189106417",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 10:00-21:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610103",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/4b2bf3998d8255c4c7588207d3a2210a"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0M6ZU1RZQ/comment/20260315-af30ca79987ed34baa10b2ad-4fuP1uqFh3o7g5BkOMkYfu.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/116e8b631804b02b0000000978422948?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "碑林区",
+      "citycode": "029",
+      "name": "灰色博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.951136,34.258026",
+      "id": "B0M6ZU1RZQ"
+    },
+    {
+      "parent": "B001D0WP6V",
+      "address": "北院门街道南大街2号西安城墙(西南角)",
+      "business": {
+        "opentime_today": "08:00-22:00",
+        "keytag": "博物馆",
+        "rating": "4.5",
+        "business_area": "环城南路",
+        "alias": "唐皇城墙含光门遗址博物馆",
+        "rectag": "涨知识圣地",
+        "opentime_week": "周一至周日 08:00-22:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610104",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/F4D7D8CD6FD54B0BBF9742C6442705A1"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/3c1a530e408b64fc802ee7464d9f34f2"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/afcb732b93174803a9dd0b0d668318ec"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "莲湖区",
+      "citycode": "029",
+      "name": "西安唐皇城墙含光门遗址博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.932300,34.251835",
+      "id": "B0FFF65CXL"
+    },
+    {
+      "parent": "",
+      "address": "西仓南巷146号",
+      "business": {
+        "opentime_today": "10:00-17:30",
+        "keytag": "博物馆",
+        "rating": "3.9",
+        "business_area": "北院门",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 10:00-17:30"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610104",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0LKZRF3S9/comment/20260210-4e1d13776c0ee5fb45c9d4a0-52hJgLYO4NS6imCTeRp1cN.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/8949cc16c00b9e050000003065648287?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/39b53c4a8a10eec50000003065656044?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "莲湖区",
+      "citycode": "029",
+      "name": "西安市城市记忆博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.933790,34.265316",
+      "id": "B0LKZRF3S9"
+    },
+    {
+      "parent": "B001D09HQR",
+      "address": "咸宁路55号兴庆宫公园南薰阁",
+      "business": {
+        "keytag": "博物馆",
+        "rating": "4.6",
+        "tel": "029-85260992",
+        "rectag": "博物馆",
+        "opentime_week": "周一全天关闭(10月5日正常开放)；周二至周日:9:00-17:30(17:00停止入园)"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610103",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/80aa4acb5152983d0000002967544398?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0IDCCBTTS/comment/content_media_external_file_100003528_1758354417027_84658295.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0IDCCBTTS/comment/content_media_external_file_100000419_1764951697866_06098552.jpg"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "碑林区",
+      "citycode": "029",
+      "name": "陕西唐三彩艺术博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.984481,34.255965",
+      "id": "B0IDCCBTTS"
+    },
+    {
+      "parent": "B001D0VWVB",
+      "address": "劳动南路118号",
+      "business": {
+        "keytag": "博物馆",
+        "rating": "4.5",
+        "business_area": "劳动南路",
+        "tel": "029-84351808",
+        "rectag": "看展览",
+        "opentime_week": "10/11-10/14 周二–周日 09:00–18:00开放 最晚进入17:00；10/11-10/14 周一 全天不开放；10/15-04/15 周二–周日 09:00–17:30开放；10/15-04/15 周一 全天不开放；劳动节,端午节,中秋节,国庆节 09:00–18:00开放 最晚进入17:00；每周一及除夕闭馆（法定节假日正常开放）"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610104",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/90c64e82741c92fb41f9d7517de51fe9"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/f629de1a6bc7e865412a27f2367b5a0d"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/104926e4ec14b95ce46a90a4e6620865"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "莲湖区",
+      "citycode": "029",
+      "name": "大唐西市博物馆",
+      "indoor": {
+        "indoor_map": "1"
+      },
+      "location": "108.907934,34.247442",
+      "id": "B001D0VY24"
+    },
+    {
+      "parent": "",
+      "address": "西一路282号易俗社文化街区",
+      "business": {
+        "opentime_today": "10:00-18:00",
+        "keytag": "博物馆",
+        "rating": "3.9",
+        "tel": "15991610011",
+        "rectag": "博物馆",
+        "opentime_week": "周一至周日 10:00-18:00 最晚进入17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610102",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0H1TCJXP1/comment/23602524b63b2e6e7a82bde3141659cd_2048_2048_80.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B0H1TCJXP1/comment/c952fa409ada81c8f22732ff560af949_2048_2048_80.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/3b00e4ab893f803e0000003077390517?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "新城区",
+      "citycode": "029",
+      "name": "易俗社百年博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.948674,34.261649",
+      "id": "B0MD7H6LKZ"
+    },
+    {
+      "parent": "",
+      "address": "半坡路155号",
+      "business": {
+        "opentime_today": "08:00-17:30",
+        "keytag": "博物馆",
+        "rating": "4.6",
+        "business_area": "纺织城",
+        "alias": "半坡博物馆",
+        "tel": "029-83325858",
+        "rectag": "涨知识圣地",
+        "opentime_week": "周一至周日 08:00-17:30 最晚进入17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610111",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/3e0da755a699d94376fb337e7ca463ca"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/99eec04c978bfcf1a058a01ff3d841ca"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/1da2e4ba791e822981e2c9f916674361"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "灞桥区",
+      "citycode": "029",
+      "name": "西安半坡博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "109.053345,34.272958",
+      "id": "B001D063YP"
+    },
+    {
+      "parent": "",
+      "address": "丰景路长乐宫",
+      "business": {
+        "opentime_today": "09:00-17:00",
+        "keytag": "博物馆",
+        "rating": "3.6",
+        "rectag": "博物馆",
+        "opentime_week": "周一，周三至周日 09:00-17:00"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610112",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/6b28f0183b71a8ceee08b299b703f639"
+        },
+        {
+          "title": "",
+          "url": "http://aos-cdn-image.amap.com/sns/ugccomment/53a60529-f726-483a-9d3d-3790b89f2979.jpg"
+        },
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/32c4531f7d38447e1b485a8088ea63c1"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "未央区",
+      "citycode": "029",
+      "name": "西安美都艺术博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.870808,34.312042",
+      "id": "B001D0VXVA"
+    },
+    {
+      "parent": "B0HAMO3L72",
+      "address": "西影路铁炉庙村北1号",
+      "business": {
+        "opentime_today": "09:00-17:00",
+        "keytag": "博物馆",
+        "rating": "4.7",
+        "business_area": "西影路",
+        "tel": "029-85521498;029-89121895",
+        "rectag": "博物馆",
+        "opentime_week": "周一 全天关闭(法定节假日除外),周二至周日 09:00-17:00(16:30停止入馆)"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610113",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "http://store.is.autonavi.com/showpic/1651123d7753fc8944a053803fde8501"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/768052999e55dd1e0000003135104729?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/1f7cd4cd4dce8c16132576803be9e121"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "雁塔区",
+      "citycode": "029",
+      "name": "青龙寺遗址博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.989169,34.233511",
+      "id": "B0FFFBB9AZ"
+    },
+    {
+      "parent": "",
+      "address": "长安北路14号(体育场地铁站B西南口步行360米)",
+      "business": {
+        "opentime_today": "09:00-17:00",
+        "keytag": "博物馆",
+        "rating": "4.6",
+        "business_area": "长安路",
+        "tel": "029-87279282;029-85268292",
+        "rectag": "涨知识圣地",
+        "opentime_week": "周一 全天关闭；周二至周日 09:00-17:00 最晚进入16:30；具体营业状态以当天开放情况为准"
+      },
+      "distance": "",
+      "pcode": "610000",
+      "adcode": "610103",
+      "pname": "陕西省",
+      "cityname": "西安市",
+      "type": "科教文化服务;博物馆;博物馆",
+      "photos": [
+        {
+          "title": "",
+          "url": "https://aos-comment.amap.com/B001D04JH6/comment/BA2A053A_B7CA_403F_96C0_420A4D92E56C_L0_001_2016_151_1769135515648_66610043.jpg"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/5373464ee126a6e60000003365010273?type=pic"
+        },
+        {
+          "title": "",
+          "url": "https://store.is.autonavi.com/showpic/c4b9e9d33ebf22c40000002423972134?type=pic"
+        }
+      ],
+      "typecode": "140100",
+      "adname": "碑林区",
+      "citycode": "029",
+      "name": "陕西省美术博物馆",
+      "indoor": {
+        "indoor_map": "0"
+      },
+      "location": "108.944213,34.230996",
+      "id": "B001D04JH6"
+    }
+  ],
+  "status": "1",
+  "info": "OK"
+}
