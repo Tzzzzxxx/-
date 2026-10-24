@@ -1,0 +1,15 @@
+# 密钥与环境
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.pytest_cache/
+
+# 运行时数据（SQLite 缓存/记忆不入 git）
+data/*.db
+
+# IDE
+.vscode/
+.idea/
