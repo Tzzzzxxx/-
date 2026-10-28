@@ -11,6 +11,7 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
+from app.config import settings
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, Weather
 from app.models.plan import Block, DayPlan, TravelLeg
@@ -40,7 +41,10 @@ DINNER_TRIGGER_MIN = 16 * 60 + 30
 DINNER_CROSS_MIN = 18 * 60 + 30
 KID_TRAVEL_CAP_MIN = 60         # 亲子：单日累计移动上限
 KID_MAX_SIGHTS = 3              # 亲子：POI 数上限
-MAX_SIGHTS_PER_DAY = 3          # 锚点 1 + 顺路 2（§5.3.2 "挑 2–3 个"取 3）
+MAX_SIGHTS_PER_DAY = 3          # 默认锚点 1 + 顺路 2（§5.3.2 "挑 2–3 个"取 3）；
+                                # 可经 .env PLAN_MAX_SIGHTS_PER_DAY 调大
+MEAL_TOPN_NEAREST = 5           # 选餐：分数前 5 里挑离当前位置最近的（M3 修复：
+                                # 死守第一名曾把晚餐推到收工之后）
 FALLBACK_TRAVEL_MIN = 30        # 路径服务失败时的保守排程估计（展示层显示"待核实"）
 
 RouteFn = Callable[[tuple[float, float], tuple[float, float], str], Awaitable[TravelLeg]]
@@ -71,6 +75,16 @@ def _fit_open_hours(open_hours: str | None, earliest_start: int,
     return None
 
 
+def _dist_km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """球面距离粗算（km），只用于同组候选比较远近，不用于展示。"""
+    import math
+
+    lat1, lon1, lat2, lon2 = map(math.radians, (a[1], a[0], b[1], b[0]))
+    x = (math.sin((lat2 - lat1) / 2) ** 2
+         + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2)
+    return 2 * math.asin(math.sqrt(x)) * 6371
+
+
 @dataclass
 class ScheduleResult:
     day: DayPlan
@@ -92,8 +106,11 @@ async def schedule_day(
     anchor: tuple[float, float] | None = None,
     route_fn: RouteFn | None = None,
     params: RankParams | None = None,
+    used_meal_ids: set[str] | None = None,
 ) -> ScheduleResult:
     """排一天。输入候选 POI（已含餐厅），输出带时间轴的 DayPlan。
+    used_meal_ids：前几天的用过的餐厅（跨天优先换新店，避免三天吃同一家；
+    找不到没吃过的才允许复用——保晚餐永远有得吃）。
 
     失败语义：路径失败不阻塞排程（保守 30 分钟估计，leg.minutes=None 待核实）；
     收工放不下的候选直接丢弃换下一个（§5.3.6），不进 alternates——
@@ -102,7 +119,9 @@ async def schedule_day(
     route_fn = route_fn or _amap_route
     mode = brief.transport or "walk"
     end_min = PACE_END_MIN.get(brief.pace or "normal", PACE_END_MIN["normal"])
-    max_sights = KID_MAX_SIGHTS if _is_kid_trip(brief) else MAX_SIGHTS_PER_DAY
+    max_sights = (KID_MAX_SIGHTS if _is_kid_trip(brief)
+                  else max(1, int(getattr(settings, "PLAN_MAX_SIGHTS_PER_DAY",
+                                          MAX_SIGHTS_PER_DAY))))
 
     r = rank(pois, brief, weather=weather, anchor=anchor, params=params)
     sights = [p for p in r.ranked if p.category != "restaurant"]
@@ -117,7 +136,7 @@ async def schedule_day(
     sights_used = 0
     had_lunch = had_dinner = False
     lunch_attempted = dinner_attempted = False   # 每种餐只尝试一次，防警告刷屏
-    used_meal_ids: set[str] = set()
+    used_meal_ids: set[str] = set(used_meal_ids or ())
     prev: Poi | None = None
 
     async def leg_between(from_poi: Poi | None, to_poi: Poi) -> tuple[TravelLeg | None, int]:
@@ -154,7 +173,17 @@ async def schedule_day(
         if cursor + MEAL_MIN > end_min:
             warnings.append(f"行程过紧，未能安排{label}")
             return
-        cand = next((m for m in meals if m.poi_id not in used_meal_ids), None)
+        # 选餐：分数前 5 里挑离当前位置最近的（不是死守第一名——
+        # 名气店可能在 10km 外，走过去晚饭就赶不上了）；
+        # 全都吃过时复用第一名兜底，保证晚餐有着落
+        unused = [m for m in meals if m.poi_id not in used_meal_ids][:MEAL_TOPN_NEAREST]
+        ref_loc = (prev.location if prev else anchor) if (prev or anchor) else None
+        if unused and ref_loc is not None:
+            cand = min(unused, key=lambda m: _dist_km(ref_loc, m.location))
+        elif unused:
+            cand = unused[0]
+        else:
+            cand = meals[0] if meals else None
         if cand is None:
             warnings.append("候选中无合适餐厅，未安排用餐")
             return

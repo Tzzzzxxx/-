@@ -97,6 +97,15 @@ async def recall_memory(state: dict) -> dict:
         return {"memory_hits": []}
     if hits:
         logger.info("[recall_memory] 生效历史偏好: %s", hits)
+        # 透明化（M3 修复）：之前只在日志里写回填了什么，用户完全看不到，
+        # 曾导致旧测试残留的 relaxed/亲子 偏好悄悄把行程变垃圾还没法排查
+        labels = []
+        for h in hits:
+            val = h.split(":", 1)[1] if ":" in h else h
+            labels.append({"relaxed": "节奏轻松", "packed": "行程紧凑"}.get(val, val))
+        return {"brief": brief, "memory_hits": hits,
+                "messages": [AIMessage(content=f"（参考了你的历史偏好：{'、'.join(labels)}；"
+                                       f"本次没提的字段才会用记忆补，明说的需求优先）")]}
     return {"brief": brief, "memory_hits": hits}
 
 
@@ -242,7 +251,9 @@ async def rank_and_plan(state: dict) -> dict:
     weathers: dict = gather.get("weathers", {})
     errors = list(state.get("errors", []))
 
+    cmap = {p.poi_id: p for p in candidates}
     used_sight_ids: set[str] = set()
+    used_meal_ids: set[str] = set()   # 跨天餐厅记录：优先换新店，避免三天吃同一家
     all_alternates: dict[str, AlternateItem] = {}
     days: list[DayPlan] = []
     total_cost = 0.0
@@ -257,9 +268,13 @@ async def rank_and_plan(state: dict) -> dict:
                 if p.poi_id not in used_sight_ids or p.category == "restaurant"]
         res = await schedule_day(pool, brief, weather=w,
                                  anchor=gather.get("center"),
-                                 params=RankParams.from_settings())
+                                 params=RankParams.from_settings(),
+                                 used_meal_ids=used_meal_ids)
         for b in res.day.blocks:
             used_sight_ids.add(b.poi_id)
+            bp = cmap.get(b.poi_id)
+            if bp is not None and bp.category == "restaurant":
+                used_meal_ids.add(b.poi_id)  # 跨天优先换新店（scheduler 兜底可复用）
         for alt_poi, why in res.alternates:
             all_alternates.setdefault(alt_poi.poi_id, AlternateItem(
                 poi_id=alt_poi.poi_id, reason=why))

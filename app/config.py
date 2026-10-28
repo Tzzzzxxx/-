@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     RANK_KID_BOOST: float = 0.7       # 带娃时亲子类目加成（M2-4 调优收口值，见 docs/tuning.md）
     RANK_MAX_DISTANCE_KM: float = 30.0
 
+    # ---- 排程参数 ----
+    PLAN_MAX_SIGHTS_PER_DAY: int = 3  # 每天景点上限（§5.3.2 "2–3 个"）；想排满点调 4
+
     # ---- 日志 ----
     LOG_LEVEL: str = "INFO"
 
