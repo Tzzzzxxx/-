@@ -1,0 +1,30 @@
+{"id": "c01", "query": "西安1天带娃", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "西安", "days": 1, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c02", "query": "西安2天带娃", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "西安", "days": 2, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c03", "query": "西安2天带娃，预算1000", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "西安", "days": 2, "budget": 1000, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c04", "query": "成都1天带娃", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "成都", "days": 1, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c05", "query": "杭州3天带娃", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "杭州", "days": 3, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c06", "query": "西安1天亲子游", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "西安", "days": 1, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c07", "query": "西安2天带娃看自然，预算1000", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "西安", "days": 2, "budget": 1000, "children": 1, "interests_min": ["自然", "亲子"]}}
+{"id": "c08", "query": "北京2天带娃看历史", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "北京", "days": 2, "children": 1, "interests_min": ["历史", "亲子"]}}
+{"id": "c09", "query": "上海1天带娃吃美食", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "上海", "days": 1, "children": 1, "interests_min": ["美食", "亲子"]}}
+{"id": "c10", "query": "广州3天带娃，预算2000", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "广州", "days": 3, "budget": 2000, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c11", "query": "重庆1天带2个小孩", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "重庆", "days": 1, "children": 2, "interests_min": ["亲子"]}}
+{"id": "c12", "query": "武汉2天带2个小孩", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "武汉", "days": 2, "children": 2, "interests_min": ["亲子"]}}
+{"id": "c13", "query": "长沙1天美食之旅", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "长沙", "days": 1, "children": 0, "interests_min": ["美食"]}}
+{"id": "c14", "query": "南京2天穷游，预算400", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "南京", "days": 2, "budget": 400, "children": 0, "interests_min": []}}
+{"id": "c15", "query": "苏州1天美食，预算200", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "苏州", "days": 1, "budget": 200, "children": 0, "interests_min": ["美食"]}}
+{"id": "c16", "query": "西安1天夜景，预算500", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "西安", "days": 1, "budget": 500, "children": 0, "interests_min": ["夜景"]}}
+{"id": "c17", "query": "洛阳1天，预算150", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "洛阳", "days": 1, "budget": 150, "children": 0, "interests_min": []}}
+{"id": "c18", "query": "成都2天美食夜景，预算600", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "成都", "days": 2, "budget": 600, "children": 0, "interests_min": ["美食", "夜景"]}}
+{"id": "c19", "query": "北京2天历史", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "北京", "days": 2, "children": 0, "interests_min": ["历史"]}}
+{"id": "c20", "query": "杭州1天自然摄影", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "杭州", "days": 1, "children": 0, "interests_min": ["自然", "摄影"]}}
+{"id": "c21", "query": "西安1天美食", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "西安", "days": 1, "children": 0, "interests_min": ["美食"]}}
+{"id": "c22", "query": "重庆1天夜景", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "重庆", "days": 1, "children": 0, "interests_min": ["夜景"]}}
+{"id": "c23", "query": "南京2天文化，预算1200", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "南京", "days": 2, "budget": 1200, "children": 0, "interests_min": ["文化"]}}
+{"id": "c24", "query": "西安3天历史自然", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "西安", "days": 3, "children": 0, "interests_min": ["历史", "自然"]}}
+{"id": "c25", "query": "厦门1天摄影", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "厦门", "days": 1, "children": 0, "interests_min": ["摄影"]}}
+{"id": "c26", "query": "苏州2天美食历史", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "苏州", "days": 2, "children": 0, "interests_min": ["美食", "历史"]}}
+{"id": "c27", "query": "银川2天带娃", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "银川", "days": 2, "children": 1, "interests_min": ["亲子"]}}
+{"id": "c28", "query": "贵阳2天带2个小孩看自然", "date_start": "2026-11-01", "force_weather": "rainy", "expects": {"city": "贵阳", "days": 2, "children": 2, "interests_min": ["自然", "亲子"]}}
+{"id": "c29", "query": "昆明1天自然，轻松玩", "date_start": "2026-11-01", "force_weather": "sunny", "expects": {"city": "昆明", "days": 1, "children": 0, "pace": "relaxed", "interests_min": ["自然"]}}
+{"id": "c30", "query": "天津1天美食", "date_start": "2026-11-01", "force_weather": "none", "expects": {"city": "天津", "days": 1, "children": 0, "interests_min": ["美食"]}}

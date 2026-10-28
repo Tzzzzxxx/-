@@ -88,6 +88,9 @@ def _mock_extract(user: str) -> dict:
     m = re.search(r"带\s*(\d+)\s*岁", user)
     if m:
         out["party"] = {"adults": 1, "children": 1, "child_ages": [int(m.group(1))]}
+    elif (m2 := re.search(r"带\s*(\d+)\s*个(?:小孩|孩子|娃)", user)):
+        # "带2个小孩"：有数量没年龄——孩子数量直接影响亲子约束强度，必须抽出来
+        out["party"] = {"adults": 1, "children": int(m2.group(1)), "child_ages": []}
     elif re.search(r"带娃|带孩子|亲子", user):
         out["party"] = {"adults": 1, "children": 1, "child_ages": []}
     if re.search(r"别太累|轻松|悠闲", user):

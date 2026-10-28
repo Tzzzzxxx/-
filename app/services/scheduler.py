@@ -14,6 +14,8 @@ from typing import Awaitable, Callable
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, Weather
 from app.models.plan import Block, DayPlan, TravelLeg
+import re
+
 from app.services.ranker import RankParams, rank
 
 # 各类目默认停留分钟（§5.3；未列出的类目按 60 兜底）
@@ -42,6 +44,31 @@ MAX_SIGHTS_PER_DAY = 3          # 锚点 1 + 顺路 2（§5.3.2 "挑 2–3 个"�
 FALLBACK_TRAVEL_MIN = 30        # 路径服务失败时的保守排程估计（展示层显示"待核实"）
 
 RouteFn = Callable[[tuple[float, float], tuple[float, float], str], Awaitable[TravelLeg]]
+
+
+def _fit_open_hours(open_hours: str | None, earliest_start: int,
+                    stay: int) -> int | None:
+    """营业时间约束（M3-3 评测驱动补上）：返回能容纳 [s, s+stay] 的起始分钟。
+    有确证营业区间时，块必须整体落在某个区间内（允许推迟开始=等待开门）；
+    放不进任何区间 → None（调用方换下一个候选）。
+    无营业时间/解析失败 = unverified → 不拦（§12 宁可将就，不可错杀）。"""
+    if not open_hours:
+        return earliest_start
+    pairs = re.findall(r"(\d{1,2}:\d{2})\s*[-–~至到]\s*(\d{1,2}:\d{2})", open_hours)
+    intervals = []
+    for s, e in pairs:
+        sh, sm = map(int, s.split(":"))
+        eh, em = map(int, e.split(":"))
+        if max(sh, eh) > 23 or min(sm, em) > 59:
+            continue  # "24:00" 这类解析不了的片段跳过（M1-6 踩过的坑）
+        intervals.append((sh * 60 + sm, eh * 60 + em))
+    if not intervals:
+        return earliest_start
+    for o, c in intervals:
+        start = max(earliest_start, o)
+        if start + stay <= c:
+            return start
+    return None
 
 
 @dataclass
@@ -138,6 +165,12 @@ async def schedule_day(
             return
         used_meal_ids.add(cand.poi_id)
         start = cursor + travel
+        # 营业时间约束：确证区间放不下一顿 60 分钟的饭 → 放弃并明说
+        fitted = _fit_open_hours(cand.open_hours, start, MEAL_MIN)
+        if fitted is None:
+            warnings.append(f"{label}餐厅营业时间放不下，未安排用餐")
+            return
+        start = fitted
         end = start + MEAL_MIN
         if end > end_min:  # 极端情况：插餐都超收工 → 放弃
             warnings.append(f"行程过紧，未能安排{label}")
@@ -160,6 +193,11 @@ async def schedule_day(
         leg, travel = await leg_between(prev, poi)
         stay = STAY_MIN.get(poi.category, 60)
         start = cursor + travel
+        # 营业时间约束：确证区间放不下（含推迟开门等待）→ 换下一个候选
+        fitted = _fit_open_hours(poi.open_hours, start, stay)
+        if fitted is None:
+            return False
+        start = fitted
         end = start + stay
         if end > end_min:                      # §5.3.6 超收工 → 砍
             return False

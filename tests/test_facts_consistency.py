@@ -10,13 +10,13 @@
 # 验真实模型的约束生成（真实高德数据照常打，事实必须是真的）。
 
 import asyncio
-import re
 
 from langchain_core.messages import HumanMessage
 
 from app.graph.build import build_graph
 from app.graph.state import AgentState
 from app.models.brief import PlanningBrief
+from tests.eval.audit import audit_plan as _audit_plan  # 独立审计器（不再本文件复制）
 
 CASES = [
     "西安3天带6岁孩子，预算3000，别太累",
@@ -30,44 +30,6 @@ CASES = [
     "长沙3天美食之旅",
     "苏州2天园林摄影",
 ]
-
-
-def _audit_plan(plan, facts: dict) -> list[str]:
-    """返回违规清单；空 = 该 plan 事实一致率 100%。"""
-    problems: list[str] = []
-    num_re = re.compile(r"\d+(?:\.\d+)?")
-
-    for day in plan.days:
-        allowed_day = set()
-        if day.weather is not None:
-            allowed_day.add(float(day.weather.day_temp))
-            allowed_day.add(float(day.weather.night_temp))
-        for b in day.blocks:
-            if b.poi_id not in facts:
-                problems.append(f"block 引用了未知 poi_id={b.poi_id}")
-                continue
-            poi = facts[b.poi_id]
-            allowed = set(allowed_day)
-            if poi.rating is not None:
-                allowed.add(round(float(poi.rating), 1))
-            if poi.price_avg is not None:
-                allowed.add(round(float(poi.price_avg), 1))
-            for tok in num_re.findall(b.reason):
-                if float(tok) not in allowed:
-                    problems.append(
-                        f"「{poi.name}」reason 数字 {tok} 不在事实集 {sorted(allowed)}: {b.reason}")
-            if len(b.reason) > 30:
-                problems.append(f"「{poi.name}」reason 超过 30 字")
-
-    for alt in plan.alternates:
-        if not alt.reason:
-            problems.append(f"落选项 {alt.poi_id} 没有可归因原因")
-        if alt.poi_id not in facts:
-            problems.append(f"alternates 引用了未知 poi_id={alt.poi_id}")
-
-    if plan.version != 1:
-        problems.append(f"首版 version 应为 1，实际 {plan.version}")
-    return problems
 
 
 def test_facts_consistency_10_cases():

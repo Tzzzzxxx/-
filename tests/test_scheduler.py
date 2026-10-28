@@ -11,11 +11,11 @@ from app.services.scheduler import ScheduleResult, schedule_day
 
 
 def make_poi(poi_id, name, category, rating=4.5, price_avg=None,
-             location=(108.95, 34.27)) -> Poi:
+             location=(108.95, 34.27), open_hours=None) -> Poi:
     return Poi(
         poi_id=poi_id, name=name, category=category, raw_typecode="000000",
         location=location, rating=rating, price_avg=price_avg, address="",
-        fetched_at=datetime(2026, 10, 28, 12, 0),
+        open_hours=open_hours, fetched_at=datetime(2026, 10, 28, 12, 0),
     )
 
 
@@ -116,6 +116,34 @@ class TestCutoff:
         for b in res.day.blocks:
             assert minute(b)[1] <= 19 * 60 + 30, \
                 f"{b.poi_id} 结束于 {b.end}，超过 relaxed 收工 19:30"
+
+    def test_closing_hours_unfit_swapped_out(self):
+        """确证营业时间放不下 → 换下一个候选（M3-3 评测抓出的缺陷，修复回归）。
+        窗口只有 90 分钟，博物馆默认停留 120 分钟 → 永远放不下。"""
+        candidates = make_candidates()
+        narrow = make_poi("NAR1", "窄窗口馆", "museum", rating=4.85,
+                          open_hours="14:00-15:30")
+        candidates.insert(1, narrow)  # 分数第二，紧随锚点
+        res = run(candidates, BRIEF)
+        ids = [b.poi_id for b in res.day.blocks]
+        assert "NAR1" not in ids, "营业窗口放不下的景点应被跳过"
+        assert "M1" in ids and len(ids) >= 3, "跳过后其余景点照常排入"
+
+    def test_delayed_start_waits_for_opening(self):
+        """到达早于开门 → 推迟开始（等待开门），块整体落在营业区间内。"""
+        late_open = make_poi("LATE1", "晚开门馆", "museum", rating=4.9,
+                             open_hours="10:00-18:00")
+        res = run([late_open], BRIEF)
+        first = res.day.blocks[0]
+        assert minute(first) == (10 * 60, 10 * 60 + 120), \
+            f"应 10:00 开门起排 120 分钟，实际 {first.start}-{first.end}"
+
+    def test_unverified_hours_not_blocked(self):
+        """无营业时间（unverified）→ 不拦，9:00 正常起排（§12 宁可将就）。"""
+        res = run(make_candidates(), BRIEF)
+        sights = [b for b in res.day.blocks
+                  if b.poi_id not in {"R1", "R2", "R3"}]
+        assert sights and minute(sights[0])[0] == 9 * 60
 
 
 class TestKidTrip:
