@@ -138,7 +138,7 @@ function fmtCost(v) {
 }
 
 function renderPlan(payload) {
-  const { plan, pois, labels } = payload;
+  const { plan, pois, labels, transport_cost } = payload;
   const prevV = planCol.dataset.version ? Number(planCol.dataset.version) : null;
   planCol.dataset.version = plan.version;
 
@@ -146,7 +146,8 @@ function renderPlan(payload) {
     <div class="plan-head">
       <span class="ver ${plan.version > 1 ? "changed" : ""}">v${plan.version}</span>
       <span class="meta">${esc(plan.brief_snapshot.city || "—")} ·
-        ${plan.days.length} 天 · 预计 ${fmtCost(plan.estimated_cost)}</span>
+        ${plan.days.length} 天 · 预计 ${fmtCost(plan.estimated_cost)}<span class="na">（门票+餐饮）</span>
+        · 交通约 ${fmtCost(transport_cost)}<span class="na">（估算）</span></span>
       ${plan.version > 1 ? '<span class="meta">（增量修改生成）</span>' : ""}
     </div>`;
 

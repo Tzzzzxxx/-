@@ -16,6 +16,7 @@ from langchain_core.messages import HumanMessage
 from pydantic import BaseModel
 
 from app.graph.build import build_graph
+from app.services.fare import plan_transport_cost
 from app.store.sessions import GLOBAL_POIS, Session, create_session, get_session
 
 logger = logging.getLogger(__name__)
@@ -106,7 +107,10 @@ async def chat(req: ChatRequest):
                                    for b in d.blocks if b.reason]
                         if reasons:
                             yield _sse("delta", {"text": "\n".join(reasons)})
-                        yield _sse("plan", {"plan": plan.model_dump(mode="json")})
+                        yield _sse("plan", {
+                            "plan": plan.model_dump(mode="json"),
+                            "transport_cost": plan_transport_cost(plan),
+                        })
                 # 节点附带的 AI 文本（追问 / 修改确认 / 报错）→ delta
                 for msg in out.get("messages", []):
                     if getattr(msg, "content", None):

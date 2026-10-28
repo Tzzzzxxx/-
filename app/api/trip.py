@@ -7,6 +7,7 @@ import logging
 
 from fastapi import APIRouter, HTTPException
 
+from app.services.fare import plan_transport_cost
 from app.services.labels import plan_labels
 from app.services.patcher import PatchError, PatchOp, apply_patch
 from app.store.sessions import GLOBAL_POIS, get_session
@@ -35,6 +36,8 @@ def _trip_payload(session) -> dict:
         "plan": plan.model_dump(mode="json"),
         "pois": pois,
         "labels": plan_labels(plan, facts),
+        # 交通费是规则估算（高德不返回票价），前端必须标注"估算"
+        "transport_cost": plan_transport_cost(plan),
     }
 
 

@@ -47,6 +47,12 @@ class Settings(BaseSettings):
     # ---- 排程参数 ----
     PLAN_MAX_SIGHTS_PER_DAY: int = 3  # 每天景点上限（§5.3.2 "2–3 个"）；想排满点调 4
 
+    # ---- 交通费估算（fare.py；都是"估算"不是事实，前端要标注）----
+    TAXI_BASE_FARE: float = 13.0      # 打车起步价（元）
+    TAXI_BASE_KM: float = 3.0         # 起步里程
+    TAXI_PER_KM: float = 2.4          # 超出部分每公里
+    TRANSIT_FARE_EST: float = 4.0     # 地铁/公交单程均价估
+
     # ---- 日志 ----
     LOG_LEVEL: str = "INFO"
 
