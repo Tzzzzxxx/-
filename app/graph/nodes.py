@@ -81,6 +81,41 @@ def route_after_extract(state: dict) -> str:
     return "gather_facts"
 
 
+async def recall_memory(state: dict) -> dict:
+    """M2-1：取 TOP-K 历史偏好回填 brief——只填本次没说的字段，
+    本次明说的需求永远优先（TASKS M2-1 坑提示）。
+    记忆是增益不是依赖：存储坏了照常出行程，只记 warning。"""
+    from app.store.memory import apply_preferences, get_store
+
+    brief = state["brief"].model_copy(deep=True)
+    try:
+        prefs = await get_store().top_k()
+        hits = await apply_preferences(brief, prefs)
+    except Exception as e:  # noqa: BLE001 — 任何存储异常都降级为"无记忆"
+        logger.warning("[recall_memory] 偏好存储不可用，按无记忆继续: %s", e)
+        return {"memory_hits": []}
+    if hits:
+        logger.info("[recall_memory] 生效历史偏好: %s", hits)
+    return {"brief": brief, "memory_hits": hits}
+
+
+async def remember(state: dict) -> dict:
+    """M2-1：行程生成成功后，把 brief 里的稳定偏好打分入库。
+    plan 为 None（追问/失败）不记——只有真正产出过行程的偏好才算数。"""
+    from app.store.memory import get_store, tags_from_brief
+
+    if state.get("plan") is None:
+        return {}
+    tags = tags_from_brief(state["brief"])
+    if not tags:
+        return {}
+    try:
+        await get_store().record_hits(tags)
+    except Exception as e:  # noqa: BLE001 — 写失败不影响本次结果
+        logger.warning("[remember] 偏好入库失败: %s", e)
+    return {}
+
+
 def ask_missing(state: dict) -> dict:
     """只问一个最高优先级问题，模板生成不调 LLM（§6.3）。"""
     missing = state["brief"].missing_critical()[0]
