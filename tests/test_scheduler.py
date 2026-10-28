@@ -137,3 +137,12 @@ class TestKidTrip:
         res = run(no_meal, BRIEF)
         assert res.day.blocks, "无餐厅不应阻塞行程"
         assert any("餐厅" in w for w in res.day.warnings)
+
+    def test_warnings_not_spammed(self):
+        """每种降级警告最多出现一次——失败不重试，重试只会刷屏（真实链路教训）。"""
+        from app.models.brief import Party
+        brief = PlanningBrief(city="西安", days=1,
+                              party=Party(adults=2, children=1, child_ages=[6]))
+        res = run(make_candidates(), brief, route_kw={"near_minutes": 40})
+        for w in set(res.day.warnings):
+            assert res.day.warnings.count(w) == 1, f"警告重复: {w}"

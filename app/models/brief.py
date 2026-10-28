@@ -47,12 +47,11 @@ class PlanningBrief(BaseModel):
             setattr(self, name, new_val)
 
     def missing_critical(self) -> list[str]:
-        """按优先级返回缺失的必填项，每次只取第一个（ask_missing 一次只问一个问题）。
-        优先级：city > days > date_start（date 用于查天气和避闭馆日）。"""
+        """返回缺失的必填项（ask_missing 一次只问一个）。
+        city / days 是硬门槛；date_start 不阻塞——天气链路本就支持
+        weather=None（§4.1），没日期照样出行程（M1-6 验收 case 明确要求）。"""
         if not self.city:
             return ["city"]
         if self.days is None:
             return ["days"]
-        if self.date_start is None:
-            return ["date_start"]
         return []

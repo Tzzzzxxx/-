@@ -89,6 +89,7 @@ async def schedule_day(
     travel_total = 0
     sights_used = 0
     had_lunch = had_dinner = False
+    lunch_attempted = dinner_attempted = False   # 每种餐只尝试一次，防警告刷屏
     used_meal_ids: set[str] = set()
     prev: Poi | None = None
 
@@ -109,33 +110,41 @@ async def schedule_day(
         return leg, minutes
 
     async def try_meal(kind: str) -> None:
-        """到点插餐：选分数最高且未用过的餐厅。没有候选/放不下 → warning，不阻塞。"""
+        """到点插餐：选分数最高且未用过的餐厅。
+        每种餐只尝试一次（失败不重试——重试只会换一家更远的餐厅刷警告），
+        失败原因写一条 warning，不阻塞行程。"""
         nonlocal cursor, had_lunch, had_dinner, travel_total, prev
-        if kind == "lunch" and had_lunch:
-            return
-        if kind == "dinner" and had_dinner:
-            return
+        nonlocal lunch_attempted, dinner_attempted
+        if kind == "lunch":
+            if had_lunch or lunch_attempted:
+                return
+            lunch_attempted = True
+        else:
+            if had_dinner or dinner_attempted:
+                return
+            dinner_attempted = True
+        label = "午餐" if kind == "lunch" else "晚餐"
         if cursor + MEAL_MIN > end_min:
-            warnings.append(f"行程过紧，未能安排{ '午餐' if kind == 'lunch' else '晚餐' }")
+            warnings.append(f"行程过紧，未能安排{label}")
             return
         cand = next((m for m in meals if m.poi_id not in used_meal_ids), None)
         if cand is None:
             warnings.append("候选中无合适餐厅，未安排用餐")
             return
-        used_meal_ids.add(cand.poi_id)
         leg, travel = await leg_between(prev, cand)
         # 亲子上限对全天移动生效（含去餐厅的路）：超了宁可省一餐并明说
         if _is_kid_trip(brief) and travel_total + travel > KID_TRAVEL_CAP_MIN:
-            warnings.append(f"为控制儿童移动量，未安排{ '午餐' if kind == 'lunch' else '晚餐' }")
+            warnings.append(f"为控制儿童移动量，未安排{label}")
             return
+        used_meal_ids.add(cand.poi_id)
         start = cursor + travel
         end = start + MEAL_MIN
         if end > end_min:  # 极端情况：插餐都超收工 → 放弃
-            warnings.append(f"行程过紧，未能安排{ '午餐' if kind == 'lunch' else '晚餐' }")
+            warnings.append(f"行程过紧，未能安排{label}")
             return
         blocks.append(Block(
             start=_to_time(start), end=_to_time(end),
-            poi_id=cand.poi_id, travel_from_prev=leg or None, reason="",
+            poi_id=cand.poi_id, travel_from_prev=leg, reason="",
         ))
         cursor = end
         travel_total += travel
@@ -179,10 +188,10 @@ async def schedule_day(
             await try_meal("dinner")
         await try_sight(poi)
 
-    # 收尾：一天结束时若还没吃晚饭且放得下 → 补上
-    if not had_lunch:
+    # 收尾：一天结束时若到了饭点还没吃上且没尝试过 → 补一次
+    if not had_lunch and cursor >= LUNCH_TRIGGER_MIN:
         await try_meal("lunch")
-    if not had_dinner:
+    if not had_dinner and cursor >= DINNER_TRIGGER_MIN:
         await try_meal("dinner")
 
     costs = [

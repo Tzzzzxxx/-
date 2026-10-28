@@ -1,0 +1,27 @@
+# 图状态（设计文档 §3.1）：显式 state 承载约束，而不是对话历史
+# 这是"能中断、回滚、版本化"的结构前提
+
+from __future__ import annotations
+
+from typing import Annotated, Any, Literal
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
+from typing_extensions import TypedDict
+
+from app.models.brief import PlanningBrief
+from app.models.facts import Poi
+from app.models.plan import TripPlan
+
+
+class AgentState(TypedDict):
+    messages: Annotated[list[AnyMessage], add_messages]
+    brief: PlanningBrief
+    candidates: list[Poi]          # gather_facts 的原始产出（事实层，只读）
+    plan: TripPlan | None
+    memory_hits: list[Any]         # M2 偏好记忆，M1 恒为 []
+    stage: Literal["new", "clarify", "gather", "plan", "modify", "done"]
+    errors: list[str]              # 降级记录，最终进 warnings
+    # ---- M1 对设计文档 state 的两处实用扩展（节点间传参用）----
+    gather_meta: dict              # {adcode, center, weathers} 采集期中间产物
+    sources: list                  # list[SourceRef] 数据来源脚注

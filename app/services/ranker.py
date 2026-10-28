@@ -48,12 +48,15 @@ class RankResult:
 
 def _parse_open_intervals(open_hours: str) -> list[tuple[dt.time, dt.time]] | None:
     """从自由格式营业时间字符串里提取所有 HH:MM-HH:MM 区间。
-    解析失败/没有时间片段 → None（unverified，不剔除——设计文档 §12）。"""
+    非法片段（"24:00" 这种）跳过；一个都解析不了 → None
+    （unverified，不剔除——设计文档 §12）。"""
     pairs = re.findall(r"(\d{1,2}:\d{2})\s*[-–~至到]\s*(\d{1,2}:\d{2})", open_hours)
     intervals = []
     for s, e in pairs:
         sh, sm = map(int, s.split(":"))
         eh, em = map(int, e.split(":"))
+        if max(sh, eh) > 23 or min(sm, em) > 59:  # "24:00" 等脏数据 → 丢弃该片段
+            continue
         intervals.append((dt.time(sh, sm), dt.time(eh, em)))
     return intervals or None
 

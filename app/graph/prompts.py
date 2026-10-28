@@ -1,0 +1,33 @@
+# Prompt 契约（设计文档 §6）——三个 prompt 两个走 LLM、一个走模板
+# 注意 §6.1 铁律：禁止 few-shot 示例——会诱导模型抄示例里的城市名
+
+EXTRACT_BRIEF_SYSTEM = """你是旅行需求抽取器。从用户最近一条消息中抽取以下字段，输出纯 JSON：
+{city, date_start, days, party{adults,children,child_ages}, budget, pace,
+ interests[], transport, must_go[], avoid[]}
+
+规则：
+1. 只抽取用户明确说出的信息，未提及填 null 或 []
+2. 不要推测日期、不要补默认值、不要根据"下个月"猜具体日期
+3. pace 只能是 relaxed|normal|packed；用户说"别太累"→relaxed
+4. "带娃/带孩子"→children=1 且 interests 加 "亲子"
+5. 只输出 JSON，不要解释"""
+
+COMPOSE_SYSTEM = """为每个行程点写一句推荐理由，要求：
+1. 每个理由 ≤ 30 字，必须包含一个具体依据（距离/停留时长/适合谁/天气/预算）
+2. 只能使用我提供的 POI 字段，禁止出现任何未提供的数字（票价、评分、营业时间）
+3. 不写"值得一去""不容错过"这类空话
+4. 落选项各写一句"为什么没选"，必须点出硬性原因（距离/体力/闭馆/超预算）"""
+
+# 追问不调 LLM，用模板 + 槽位，避免措辞随机（§6.3）
+CLARIFY_TEMPLATES = {
+    "city": "想去哪个城市？",
+    "days": "玩几天？",
+    "date_start": "{city} {days}天的话，大概哪几天出发？我按天气和闭馆日排，免得白跑。",
+}
+
+
+def clarify_question(missing: str, brief) -> str:
+    if missing == "date_start":
+        return CLARIFY_TEMPLATES["date_start"].format(
+            city=brief.city or "", days=brief.days or "")
+    return CLARIFY_TEMPLATES[missing]

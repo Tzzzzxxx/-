@@ -1,0 +1,315 @@
+# 6 个图节点（设计文档 §3.2）。类型分工：
+#   extract_brief/ask_missing/compose → LLM（表达类）
+#   gather_facts → 纯代码工具调用（事实类）
+#   rank_and_plan → 纯规则（判断类，ranker + scheduler）
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from datetime import date, datetime, timedelta
+
+from langchain_core.messages import AIMessage
+
+from app.graph.prompts import EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM, clarify_question
+from app.llm import LLMError, chat_json
+from app.models.brief import PlanningBrief
+from app.models.facts import Poi, SourceRef
+from app.models.plan import AlternateItem, DayPlan, TripPlan
+from app.services.scheduler import schedule_day
+from app.tools.amap import geocode, search_poi
+from app.tools.weather import get_weather
+
+logger = logging.getLogger(__name__)
+
+# interests → 高德关键词/types 映射（§4.1 关键词策略）
+INTEREST_QUERIES: dict[str, tuple[list[str], str | None]] = {
+    "亲子": (["博物馆", "科技馆", "动物园", "公园"], "110000|110200"),
+    "历史": (["博物馆", "名胜古迹"], None),
+    "美食": (["美食街", "小吃", "餐厅"], "050000"),
+    "自然": (["公园", "风景区"], None),
+    "夜景": (["夜景", "步行街"], None),
+    "摄影": (["风景区", "步行街"], None),
+    "文化": (["博物馆", "寺庙"], None),
+}
+DEFAULT_QUERIES = (["景点"], None)
+
+
+async def extract_brief(state: dict) -> dict:
+    """LLM 抽取需求 → 增量合并进 brief。抽取失败降级为空 patch（brief 原样保留）。
+    注意：本函数是 async——图运行在事件循环里，同步节点里 asyncio.run 会炸。"""
+    user_text = state["messages"][-1].content if state["messages"] else ""
+    try:
+        patch_raw = await chat_json(EXTRACT_BRIEF_SYSTEM, user_text)
+    except LLMError as e:
+        logger.warning("[extract] 降级为空 patch: %s", e)
+        patch_raw = {}
+    patch = _safe_brief(patch_raw)
+    brief = state["brief"].model_copy(deep=True)
+    brief.merge(patch)
+    return {"brief": brief}
+
+
+def _safe_brief(raw: dict) -> PlanningBrief:
+    """LLM 输出不可信：只挑认识的字段构造 BriefPatch，多余的直接丢弃。"""
+    from app.models.brief import Party
+
+    allowed = {"city", "date_start", "days", "party", "budget",
+               "pace", "interests", "transport", "must_go", "avoid"}
+    data = {k: v for k, v in raw.items() if k in allowed and v is not None}
+    if isinstance(data.get("party"), dict):
+        data["party"] = Party(**{k: v for k, v in data["party"].items()
+                                 if k in ("adults", "children", "child_ages")})
+    if data.get("days") is not None:
+        data["days"] = max(1, min(7, int(data["days"])))  # 现实区间钳制
+    if data.get("budget") is not None:
+        data["budget"] = float(data["budget"])
+    if data.get("date_start"):
+        try:
+            data["date_start"] = date.fromisoformat(str(data["date_start"]))
+        except ValueError:
+            data.pop("date_start")  # 模型猜的非法日期 → 当没说
+    return PlanningBrief(**data)
+
+
+def route_after_extract(state: dict) -> str:
+    """条件边：有 critical 缺失 → 追问；齐了 → 采集事实。
+    坑：返回值必须是节点名字符串，写错会静默走默认分支。"""
+    if state["brief"].missing_critical():
+        return "ask_missing"
+    return "gather_facts"
+
+
+def ask_missing(state: dict) -> dict:
+    """只问一个最高优先级问题，模板生成不调 LLM（§6.3）。"""
+    missing = state["brief"].missing_critical()[0]
+    text = clarify_question(missing, state["brief"])
+    return {"messages": [AIMessage(content=text)], "stage": "clarify"}
+
+
+async def gather_facts(state: dict) -> dict:
+    """并发采集 POI/天气。唯一事实源，失败走降级矩阵，绝不编造。"""
+    brief = state["brief"]
+    errors: list[str] = []
+    sources: list[SourceRef] = []
+
+    try:
+        geo = await geocode(brief.city)
+    except Exception as e:
+        geo = None
+        errors.append(f"城市定位失败，请稍后重试（{e}）")
+    if geo is None:
+        return {"candidates": [], "errors": errors, "stage": "done"}
+
+    adcode, center = geo
+    sources.append(SourceRef(tool="amap.geocode", query=brief.city,
+                             fetched_at=datetime.now()))
+
+    # interests → 关键词组，并集搜索；无 interests 用默认词
+    queries: list[tuple[list[str], str | None]] = []
+    for tag in brief.interests:
+        if tag in INTEREST_QUERIES:
+            queries.append(INTEREST_QUERIES[tag])
+    if not queries:
+        queries.append(DEFAULT_QUERIES)
+    queries.append((["美食", "餐厅"], None))  # 餐厅候选单独保底
+
+    jobs = [search_poi(brief.city, kws, types=types, limit=40)
+            for kws, types in queries]
+    results = await asyncio.gather(*jobs, return_exceptions=True)
+
+    pois: dict[str, Poi] = {}
+    for res in results:
+        if isinstance(res, Exception):
+            errors.append(f"POI 检索部分失败，已跳过（{type(res).__name__}）")
+            continue
+        for p in res:
+            pois.setdefault(p.poi_id, p)
+
+    if not pois:
+        errors.append("未检索到任何候选地点，请稍后重试")  # §4.2：不许编 POI
+        return {"candidates": [], "errors": errors, "stage": "done"}
+
+    # 天气：一次拿 date_start 当天的（多天行程每天各查，超出预报范围自然为 None）
+    weathers: dict[date, object] = {}
+    if brief.date_start:
+        for i in range(brief.days or 1):
+            d = brief.date_start + timedelta(days=i)
+            try:
+                w = await get_weather(adcode, d)
+            except Exception as e:
+                w = None
+                errors.append(f"天气服务不可用，已跳过（{e}）")
+            weathers[d] = w
+
+    return {
+        "candidates": list(pois.values()),
+        "stage": "gather",
+        "errors": errors,
+        "gather_meta": {"adcode": adcode, "center": center, "weathers": weathers},
+        "sources": sources,
+    }
+
+
+async def rank_and_plan(state: dict) -> dict:
+    """纯规则：每天独立 rank → schedule，候选跨天不重复（餐厅除外）。"""
+    from app.services.ranker import RankParams, rank
+
+    brief = state["brief"]
+    candidates = state["candidates"]
+    gather = state.get("gather_meta", {})
+    weathers: dict = gather.get("weathers", {})
+    errors = list(state.get("errors", []))
+
+    used_sight_ids: set[str] = set()
+    all_alternates: dict[str, AlternateItem] = {}
+    days: list[DayPlan] = []
+    total_cost = 0.0
+    has_cost = False
+
+    n_days = brief.days or 1
+    for i in range(n_days):
+        d = brief.date_start + timedelta(days=i) if brief.date_start else None
+        w = weathers.get(d)
+        # 餐厅不跨天排除（每天的午餐都要用）
+        pool = [p for p in candidates
+                if p.poi_id not in used_sight_ids or p.category == "restaurant"]
+        res = await schedule_day(pool, brief, weather=w,
+                                 anchor=gather.get("center"),
+                                 params=RankParams())
+        for b in res.day.blocks:
+            used_sight_ids.add(b.poi_id)
+        for alt_poi, why in res.alternates:
+            all_alternates.setdefault(alt_poi.poi_id, AlternateItem(
+                poi_id=alt_poi.poi_id, reason=why))
+        if res.estimated_cost is not None:
+            total_cost += res.estimated_cost
+            has_cost = True
+        if not res.day.blocks:
+            errors.append(f"第{i + 1}天没有可排的候选，已跳过")
+            continue
+        days.append(DayPlan(date=d, weather=w,
+                            blocks=res.day.blocks, warnings=res.day.warnings))
+
+    if not days:
+        errors.append("未能生成任何行程，请放宽条件后重试")
+        return {"plan": None, "errors": errors, "stage": "done"}
+
+    plan = TripPlan(
+        version=1,
+        brief_snapshot=brief.model_copy(deep=True),
+        days=days,
+        alternates=list(all_alternates.values()),
+        sources=state.get("sources", []),
+        estimated_cost=total_cost if has_cost else None,
+    )
+    return {"plan": plan, "errors": errors, "stage": "plan"}
+
+
+async def compose(state: dict) -> dict:
+    """LLM 只写理由文案，不改结构。输入只读事实，输出 dict[poi_id, reason]；
+    失败/越权 → 模板兜底。返回 plan 的 reason 已回填版本。"""
+    plan: TripPlan | None = state.get("plan")
+    if plan is None:
+        return {"stage": "done"}
+    facts = {p.poi_id: p for p in state["candidates"]}
+
+    try:
+        view = _readonly_view(plan, facts)
+        raw = await chat_json(COMPOSE_SYSTEM, view)
+        reasons = _sanitize_reasons(raw, facts)
+    except LLMError as e:
+        logger.warning("[compose] 降级为模板文案: %s", e)
+        reasons = {}
+    _fill_reasons(plan, facts, reasons)
+    return {"plan": plan, "stage": "done"}
+
+
+def _readonly_view(plan: TripPlan, facts: dict[str, Poi]) -> str:
+    """给模型的输入：结构 + 事实字段打包成 JSON。模型看不到'可以改结构'的接口。"""
+    import json as _json
+
+    payload = {
+        "days": [
+            {
+                "date": str(d.date) if d.date else None,
+                "weather": d.weather.day_weather if d.weather else None,
+                "blocks": [
+                    {
+                        "poi_id": b.poi_id,
+                        "time": f"{b.start}-{b.end}",
+                        "name": facts[b.poi_id].name,
+                        "category": facts[b.poi_id].category,
+                        "rating": facts[b.poi_id].rating,
+                        "price_avg": facts[b.poi_id].price_avg,
+                        "indoor": facts[b.poi_id].indoor,
+                    }
+                    for b in d.blocks
+                ],
+            }
+            for d in plan.days
+        ],
+        "budget": plan.brief_snapshot.budget,
+        "interests": plan.brief_snapshot.interests,
+    }
+    return _json.dumps(payload, ensure_ascii=False)
+
+
+_NUM_RE = re.compile(r"\d+(?:\.\d+)?")
+
+
+def _sanitize_reasons(raw: dict, facts: dict[str, Poi]) -> dict[str, str]:
+    """输出后审计（§12）：①只接受已知 poi_id ②数字必须来自事实字段 ③≤30 字截断。
+    违规 reason 丢弃（走模板兜底），绝不放行编造数字。"""
+    ok: dict[str, str] = {}
+    for poi_id, text in raw.items():
+        if poi_id not in facts or not isinstance(text, str):
+            continue
+        p = facts[poi_id]
+        allowed = set()
+        for v in (p.rating, p.price_avg):
+            if v is not None:
+                allowed.add(round(float(v), 1))
+                allowed.add(int(float(v)))
+        clean_ok = True
+        for tok in _NUM_RE.findall(text):
+            if float(tok) not in {float(a) for a in allowed}:
+                clean_ok = False
+                break
+        if not clean_ok:
+            continue
+        ok[poi_id] = text[:30]
+    return ok
+
+
+def _fill_reasons(plan: TripPlan, facts: dict[str, Poi], reasons: dict[str, str]) -> None:
+    """把 reason 回填进 plan。LLM 缺席/被审计丢弃的 block 用模板兜底——
+    模板只用事实字段拼装，天然通过一致性审计。"""
+    for day in plan.days:
+        for b in day.blocks:
+            if b.reason:
+                continue
+            r = reasons.get(b.poi_id)
+            if not r:
+                r = _template_reason(facts.get(b.poi_id), day.weather)
+            b.reason = r
+
+
+def _template_reason(poi: Poi | None, weather) -> str:
+    """事实模板：只拼 Poi/Weather 字段，一个多余数字都没有。"""
+    if poi is None:
+        return "时间允许下的备选安排"
+    parts: list[str] = []
+    if poi.rating is not None:
+        parts.append(f"{poi.rating}分")
+    if poi.category == "museum":
+        parts.append("室内慢慢看，适合安排在上午" if weather and weather.is_rainy
+                     else "内容多，留足两小时")
+    elif poi.category == "park":
+        parts.append("露天散步轻松" if not (weather and weather.is_rainy) else "雨天改室内更合适")
+    elif poi.category == "restaurant":
+        parts.append("就近解决用餐")
+    else:
+        parts.append("顺路安排，节省移动时间")
+    return "，".join(parts)[:30]

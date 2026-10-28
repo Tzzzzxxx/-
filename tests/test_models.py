@@ -101,7 +101,8 @@ class TestBriefMerge:
     def test_missing_critical_priority(self):
         assert PlanningBrief().missing_critical() == ["city"]
         assert PlanningBrief(city="西安").missing_critical() == ["days"]
-        assert PlanningBrief(city="西安", days=3).missing_critical() == ["date_start"]
+        # date_start 不阻塞：天气链路支持 weather=None，没日期照样出行程（M1-6 决策）
+        assert PlanningBrief(city="西安", days=3).missing_critical() == []
         assert PlanningBrief(city="西安", days=3,
                              date_start=date(2026, 11, 1)).missing_critical() == []
 
