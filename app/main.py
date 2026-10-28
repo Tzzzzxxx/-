@@ -16,6 +16,13 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="travel-agent", version="0.1.0")
 
+# M3-1：聊天（SSE）与行程端点
+from app.api.chat import router as chat_router  # noqa: E402
+from app.api.trip import router as trip_router  # noqa: E402
+
+app.include_router(chat_router)
+app.include_router(trip_router)
+
 
 @app.get("/health")
 def health() -> dict:
