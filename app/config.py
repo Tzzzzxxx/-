@@ -35,6 +35,15 @@ class Settings(BaseSettings):
     SQLITE_PATH: str = "./data/app.db"
     CACHE_TTL_HOURS: int = 24
 
+    # ---- 排序器参数（M2-4：权重可配置，不用改代码就能调）----
+    RANK_W_PREF: float = 0.30         # 兴趣命中
+    RANK_W_QUALITY: float = 0.25      # 质量（评分）
+    RANK_W_PROXIMITY: float = 0.20    # 距锚点近
+    RANK_W_NOVELTY: float = 0.15      # 多样性
+    RANK_W_BUDGET: float = 0.10       # 预算合适
+    RANK_KID_BOOST: float = 0.7       # 带娃时亲子类目加成（M2-4 调优收口值，见 docs/tuning.md）
+    RANK_MAX_DISTANCE_KM: float = 30.0
+
     # ---- 日志 ----
     LOG_LEVEL: str = "INFO"
 

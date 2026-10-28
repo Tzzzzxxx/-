@@ -257,7 +257,7 @@ async def rank_and_plan(state: dict) -> dict:
                 if p.poi_id not in used_sight_ids or p.category == "restaurant"]
         res = await schedule_day(pool, brief, weather=w,
                                  anchor=gather.get("center"),
-                                 params=RankParams())
+                                 params=RankParams.from_settings())
         for b in res.day.blocks:
             used_sight_ids.add(b.poi_id)
         for alt_poi, why in res.alternates:

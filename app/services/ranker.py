@@ -23,9 +23,24 @@ class RankParams:
     w_proximity: float = 0.20  # 距锚点近
     w_novelty: float = 0.15    # 多样性
     w_budget: float = 0.10     # 预算合适
+    kid_boost: float = 0.0     # 带娃时亲子类目加成（M1 基线 0；调优后非 0）
     max_distance_km: float = 30.0
     default_quality: float = 0.5   # rating=None 时的中性分（填 0 会让小众景点永远排不上）
     default_budget_fit: float = 0.7
+
+    @classmethod
+    def from_settings(cls) -> "RankParams":
+        """从 config 读取当前生效参数——线上调参只改 .env，不改代码。"""
+        from app.config import settings
+        return cls(
+            w_pref=settings.RANK_W_PREF,
+            w_quality=settings.RANK_W_QUALITY,
+            w_proximity=settings.RANK_W_PROXIMITY,
+            w_novelty=settings.RANK_W_NOVELTY,
+            w_budget=settings.RANK_W_BUDGET,
+            kid_boost=settings.RANK_KID_BOOST,
+            max_distance_km=settings.RANK_MAX_DISTANCE_KM,
+        )
 
 
 # interests 标签 → 命中的类目集（pref_match 的查表；name 关键词单独匹配）
@@ -38,6 +53,14 @@ _INTEREST_CATEGORIES: dict[str, set[str]] = {
     "摄影": {"viewpoint", "street"},
     "文化": {"museum", "temple"},
 }
+
+# 儿童适宜/不适宜类目（儿童适宜约束的判定依据，与 ranker 的 kid_boost 共用口径）
+_KID_GOOD_CATEGORIES = {"museum", "park"}
+_KID_BAD_CATEGORIES = {"bar", "club", "ktv"}
+
+
+def _has_kids(brief: PlanningBrief) -> bool:
+    return bool(brief.party and (brief.party.children or 0) > 0)
 
 
 @dataclass
@@ -117,7 +140,7 @@ def _pref_match(poi: Poi, interests: list[str]) -> float:
     for tag in interests:
         if poi.category in _INTEREST_CATEGORIES.get(tag, set()):
             hits += 1
-        elif any(kw in poi.name for kw in tag):
+        elif tag in poi.name:  # 名字含完整标签词才算命中（不能按单字匹配）
             hits += 1
     return hits / len(interests)
 
@@ -173,6 +196,9 @@ def _score(
         + params.w_novelty * novelty
         + params.w_budget * budget_fit
     )
+    # 带娃加成：乘法作用于加权总分（kid_boost=0 时等价于 M1 基线，不改变行为）
+    if params.kid_boost and _has_kids(brief) and poi.category in _KID_GOOD_CATEGORIES:
+        score *= 1.0 + params.kid_boost
     return score * _weather_multiplier(poi, weather)
 
 
