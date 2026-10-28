@@ -26,7 +26,9 @@ def _trip_payload(session) -> dict:
     """TripPlan + POI 展开 + 派生标签。前端拿到就能渲染，不用再逐个查 POI。"""
     plan = session.plan
     facts = _facts(session)
+    # 已排入的 + 落选的都要展开：落选解释是核心特性，前端要能显示"为什么没选它"
     pids = {b.poi_id for d in plan.days for b in d.blocks}
+    pids |= {a.poi_id for a in plan.alternates}
     pois = {pid: facts[pid].model_dump(mode="json")
             for pid in pids if pid in facts}
     return {

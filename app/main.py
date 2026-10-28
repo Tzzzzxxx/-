@@ -23,6 +23,16 @@ from app.api.trip import router as trip_router  # noqa: E402
 app.include_router(chat_router)
 app.include_router(trip_router)
 
+# M3-2：前端单页。挂在最后——先注册的 /api、/health 优先匹配，
+# 其余路径落到 web/ 静态文件（html=True 使 / 直接返回 index.html）。
+from pathlib import Path  # noqa: E402
+
+from fastapi.staticfiles import StaticFiles  # noqa: E402
+
+app.mount("/", StaticFiles(
+    directory=Path(__file__).resolve().parent.parent / "web", html=True,
+), name="web")
+
 
 @app.get("/health")
 def health() -> dict:

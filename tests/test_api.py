@@ -191,3 +191,16 @@ class TestTripEndpoints:
 
     def test_poi_unknown_404(self):
         assert client.get("/api/poi/nope").status_code == 404
+
+
+# ---- M3-2：静态前端由 FastAPI 直接伺服（同源，无跨域）----
+
+def test_index_served():
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "TRIP AGENT" in r.text
+
+def test_appjs_served():
+    r = client.get("/app.js")
+    assert r.status_code == 200
+    assert "loadAndRenderTrip" in r.text
