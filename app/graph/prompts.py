@@ -18,6 +18,21 @@ COMPOSE_SYSTEM = """为每个行程点写一句推荐理由，要求：
 3. 不写"值得一去""不容错过"这类空话
 4. 落选项各写一句"为什么没选"，必须点出硬性原因（距离/体力/闭馆/超预算）"""
 
+# 修改指令分类（§5.4：先正则，正则不中再走这里）。输出纯 JSON：
+# {op, day, poi_name, to_day, to_before_name, budget}
+PATCH_CLASSIFY_SYSTEM = """你是行程修改指令分类器。把用户的话分类为以下操作之一，输出纯 JSON：
+{op, day, poi_name, to_day, to_before_name, budget}
+
+op 只能是：remove（去掉某天某个点）/ replace（把某天的某点换成另一个点）/
+move（把某点调到另一天）/ reorder（调顺序）/ budget_down（改预算）
+字段规则：
+1. day 是第几天（整数，从 1 开始）；用户没说天就填 null
+2. poi_name 用用户提到的地点名原文，没提就填 null
+3. to_day / to_before_name 只在 move / reorder 时填
+4. budget 只在 budget_down 时填（数字，元）
+5. 不是修改行程的话，op 填 null
+6. 只输出 JSON，不要解释"""
+
 # 追问不调 LLM，用模板 + 槽位，避免措辞随机（§6.3）
 CLARIFY_TEMPLATES = {
     "city": "想去哪个城市？",

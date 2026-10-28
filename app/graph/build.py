@@ -1,6 +1,7 @@
-# 组装 LangGraph（设计文档 §3.3 + M2-1 记忆节点）：
-# START → extract_brief → recall_memory → [条件边] → ask_missing → END
-#                                        ↘ gather_facts → rank_and_plan → compose → remember → END
+# 组装 LangGraph（设计文档 §3.3 + M2-1 记忆节点 + M2-2 patch 入口）：
+# 新生成：START → extract_brief → recall_memory → [条件边] → ask_missing → END
+#                                            ↘ gather_facts → rank_and_plan → compose → remember → END
+# 增量改：START(stage=modify) → patch_plan → compose → END   （只重写被改 block 的理由）
 
 from __future__ import annotations
 
@@ -11,12 +12,18 @@ from app.graph.nodes import (
     compose,
     extract_brief,
     gather_facts,
+    patch_plan,
     rank_and_plan,
     recall_memory,
     remember,
     route_after_extract,
 )
 from app.graph.state import AgentState
+
+
+def route_entry(state: dict) -> str:
+    """入口分流：state 带 stage=modify（且已有 plan）→ 增量修改；否则新生成。"""
+    return "patch_plan" if state.get("stage") == "modify" else "extract_brief"
 
 
 def build_graph():
@@ -28,8 +35,13 @@ def build_graph():
     g.add_node("rank_and_plan", rank_and_plan)
     g.add_node("compose", compose)
     g.add_node("remember", remember)
+    g.add_node("patch_plan", patch_plan)
 
-    g.add_edge(START, "extract_brief")
+    # 条件入口映射表显式写全——route 返回的字符串只能是这两处，写错立即暴露
+    g.add_conditional_edges(
+        START, route_entry,
+        {"extract_brief": "extract_brief", "patch_plan": "patch_plan"},
+    )
     g.add_edge("extract_brief", "recall_memory")
     # 条件边映射表显式写全——route 返回的字符串只能是这两处，写错立即暴露
     g.add_conditional_edges(
@@ -42,4 +54,5 @@ def build_graph():
     g.add_edge("rank_and_plan", "compose")
     g.add_edge("compose", "remember")
     g.add_edge("remember", END)
+    g.add_edge("patch_plan", "compose")
     return g.compile()

@@ -12,6 +12,7 @@ from datetime import date, datetime, timedelta
 
 from langchain_core.messages import AIMessage
 
+from app.config import settings
 from app.graph.prompts import EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM, clarify_question
 from app.llm import LLMError, chat_json
 from app.models.brief import PlanningBrief
@@ -114,6 +115,50 @@ async def remember(state: dict) -> dict:
     except Exception as e:  # noqa: BLE001 — 写失败不影响本次结果
         logger.warning("[remember] 偏好入库失败: %s", e)
     return {}
+
+
+async def patch_plan(state: dict) -> dict:
+    """M2-2 增量修改（§5.4）：规则分类 + 结构化 patch，不重新生成整份 plan。
+    budget_down 是唯一全量重排的 op——改 brief 后重跑 rank_and_plan，版本 +1。
+    被清空 reason 的 block 由后续 compose 节点重写（其余 reason 原样沿用）。"""
+    from app.services.patcher import PatchError, apply_patch, classify_patch
+
+    plan: TripPlan | None = state.get("plan")
+    text = state["messages"][-1].content if state["messages"] else ""
+    facts = {p.poi_id: p for p in state["candidates"]}
+
+    if plan is None:
+        return {"messages": [AIMessage(content="还没有可修改的行程，先生成一份吧")],
+                "stage": "done"}
+    try:
+        op = await classify_patch(text, facts)
+    except PatchError as e:
+        return {"messages": [AIMessage(content=f"没听懂这条修改指令：{e}")],
+                "stage": "done"}
+
+    if op.op == "budget_down":
+        # §5.4：降/改预算影响全局打分与预算过滤 → 全量重排（唯一要全量的）
+        if not op.budget or op.budget <= 0:
+            return {"messages": [AIMessage(content="预算请给一个正数（元）")],
+                    "stage": "done"}
+        brief = state["brief"].model_copy(deep=True)
+        brief.budget = float(op.budget)
+        replan = await rank_and_plan({**state, "brief": brief})
+        new_plan: TripPlan | None = replan.get("plan")
+        if new_plan is None:
+            return {"plan": None, "brief": brief,
+                    "errors": list(state.get("errors", [])) + replan.get("errors", []),
+                    "stage": "done"}
+        new_plan.version = plan.version + 1  # 全量重排也是一次版本演进
+        return {"plan": new_plan, "brief": brief, "stage": "modify"}
+
+    try:
+        new_plan = await apply_patch(plan, op, facts)
+    except PatchError as e:
+        return {"messages": [AIMessage(content=f"改不了：{e}")], "stage": "done"}
+    return {"plan": new_plan, "stage": "modify",
+            "messages": [AIMessage(
+                content=f"已修改，现在是 v{new_plan.version}。其余天没动。")]}
 
 
 def ask_missing(state: dict) -> dict:
