@@ -13,7 +13,9 @@ from datetime import date, datetime, timedelta
 from langchain_core.messages import AIMessage
 
 from app.config import settings
-from app.graph.prompts import EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM, EXPLAIN_SYSTEM, clarify_question
+from app.graph.prompts import (EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM,
+                               EXPLAIN_SYSTEM, INTENT_CLASSIFY_SYSTEM,
+                               CHITCHAT_SYSTEM, clarify_question)
 from app.llm import LLMError, chat_json
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, SourceRef
@@ -185,6 +187,68 @@ async def remember(state: dict) -> dict:
     except Exception as e:  # noqa: BLE001 — 写失败不影响本次结果
         logger.warning("[remember] 偏好入库失败: %s", e)
     return {}
+
+
+# ---- 统一意图分类（2026-10-30 用户要求）----
+# 寒暄/身份提问走启发式（零成本、零误判，不值得一次 LLM 调用）
+_GREETING_RE = re.compile(r"^(你好|您好|哈喽|嗨|hello|hi|在吗|早上好|晚上好)[~！!。～.,，\s]*$", re.I)
+_IDENTITY_RE = re.compile(
+    r"你(是|叫)(个?)(什么|啥).{0,4}(模型|ai|机器人|谁|助手)|你是谁"
+    r"|你能.{0,2}(干|做)什么|你会什么|介绍(一下)?你自己", re.I)
+
+
+async def classify_intent(state: dict) -> dict:
+    """入口统一意图分类：modify / ask / new_trip / chitchat。
+    LLM 分类失败或 mock 模式拿不到结果 → 确定性启发式兜底，
+    绝不让分类层挂掉时丢消息。产出供 route_after_classify 分流。"""
+    text = state["messages"][-1].content if state["messages"] else ""
+    has_plan = state.get("plan") is not None
+
+    if _GREETING_RE.fullmatch(text.strip()) or _IDENTITY_RE.search(text):
+        return {"intent": "chitchat"}
+    try:
+        raw = await chat_json(INTENT_CLASSIFY_SYSTEM,
+                              f"{'已有行程' if has_plan else '还没有行程'}\n用户消息：{text}")
+        intent = raw.get("intent")
+    except LLMError as e:
+        logger.warning("[intent] LLM 分类失败，走启发式: %s", e)
+        intent = None
+    if intent not in ("modify", "ask", "new_trip", "chitchat"):
+        if has_plan and _looks_like_question(text):
+            intent = "ask"
+        elif _looks_like_replan(text):
+            intent = "new_trip"
+        else:
+            intent = "modify" if has_plan else "new_trip"
+    return {"intent": intent}
+
+
+def route_after_classify(state: dict) -> str:
+    """意图 → 节点。无行程时 modify/ask 都当新需求处理（explain/patch 需要行程）。"""
+    intent = state.get("intent")
+    if intent == "chitchat":
+        return "chitchat_reply"
+    if state.get("plan") is not None:
+        return {"ask": "explain", "new_trip": "extract_brief"}.get(intent, "patch_plan")
+    return "extract_brief"
+
+
+async def chitchat_reply(state: dict) -> dict:
+    """寒暄/身份提问：全图唯一不约束事实的节点——没有行程上下文，
+    不产数字就没有幻觉面。回应完把会话放回可继续规划的状态。"""
+    text = state["messages"][-1].content if state["messages"] else ""
+    try:
+        raw = await chat_json(CHITCHAT_SYSTEM, text)
+        reply = raw.get("reply")
+        if not isinstance(reply, str) or not reply.strip():
+            raise LLMError("chitchat 回复为空")
+    except LLMError as e:
+        logger.warning("[chitchat] 降级为固定文案: %s", e)
+        reply = ("我是行程规划助手，直接说需求就行——比如「西安3天带6岁孩子，预算3000」。"
+                 "行程生成后可以改（「第二天去掉XX」），也可以问我行程细节。")
+    has_plan = state.get("plan") is not None
+    return {"messages": [AIMessage(content=reply)],
+            "stage": "done" if has_plan else "new"}
 
 
 def _looks_like_replan(text: str) -> bool:

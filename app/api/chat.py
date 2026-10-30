@@ -41,6 +41,8 @@ def create() -> dict:
 
 # 节点名 → SSE stage 事件。映射表显式列出，新节点接入时漏映射会立刻可见。
 _STAGE_EVENTS = {
+    "classify_intent": None,  # 分类是路由内部动作，对用户静默
+    "chitchat_reply": None,   # 寒暄回复走 messages → delta
     "extract_brief": lambda out: ("stage", {"stage": "extract", "detail": "理解需求中"}),
     "recall_memory": lambda out: ("stage", {"stage": "memory", "detail": "回忆历史偏好"}),
     "ask_missing": None,   # 它的追问文本走 messages → delta
