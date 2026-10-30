@@ -5,6 +5,7 @@ import pytest
 from langchain_core.messages import HumanMessage
 
 import app.graph.nodes as nodes
+from app.graph.build import route_entry
 from app.graph.nodes import (
     PlanningBrief,
     chitchat_reply,
@@ -66,6 +67,39 @@ def test_route_without_plan_forces_extract():
     assert route_after_classify({"intent": "chitchat", "plan": None}) == "chitchat_reply"
     assert route_after_classify({"intent": "modify", "plan": object()}) == "patch_plan"
     assert route_after_classify({"intent": "new_trip", "plan": object()}) == "extract_brief"
+
+
+def test_route_entry_empty_brief_goes_to_classifier():
+    """2026-10-30 线上实锤：Session 新建时 brief 是空 PlanningBrief() 而非
+    None，route_entry 把它当'在等回答'直接进 extract——第一条消息（哪怕是
+    '你好'）永远绕过意图分类。空 brief 必须走 classify_intent。"""
+    assert route_entry({"messages": [HumanMessage(content="你好")],
+                        "brief": PlanningBrief(),          # 真实 Session 默认值
+                        "stage": "new", "asked_extras": []}) == "classify_intent"
+    assert route_entry({"messages": [], "brief": None,
+                        "stage": "new", "asked_extras": []}) == "classify_intent"
+
+
+def test_route_entry_slot_filling_still_bypasses():
+    """真实进行中的追问不受影响：brief 有内容且缺项 → 直接抽取。"""
+    waiting = PlanningBrief(city="拉萨")                    # days 还没答
+    assert route_entry({"messages": [HumanMessage(content="三天")],
+                        "brief": waiting,
+                        "stage": "new", "asked_extras": []}) == "extract_brief"
+    soft_waiting = PlanningBrief(city="拉萨", days=3)       # 软性项没答过
+    assert route_entry({"messages": [HumanMessage(content="深圳")],
+                        "brief": soft_waiting,
+                        "stage": "new", "asked_extras": []}) == "extract_brief"
+    # 追问状态（stage=clarify）无条件进抽取
+    assert route_entry({"messages": [HumanMessage(content="三天")],
+                        "brief": PlanningBrief(),
+                        "stage": "clarify", "asked_extras": []}) == "extract_brief"
+    # 需求齐了（软性项都已答/已问）→ 该走分类
+    full = PlanningBrief(city="拉萨", days=3, origin="深圳",
+                         intercity="flight", transport="drive")
+    assert route_entry({"messages": [HumanMessage(content="你好")],
+                        "brief": full,
+                        "stage": "new", "asked_extras": []}) == "classify_intent"
 
 
 @pytest.mark.anyio

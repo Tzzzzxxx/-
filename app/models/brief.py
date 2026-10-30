@@ -49,6 +49,18 @@ class PlanningBrief(BaseModel):
                     continue
             setattr(self, name, new_val)
 
+    def is_empty(self) -> bool:
+        """是否一个需求都没说过。Session 新建时 brief 是空实例而非 None，
+        route_entry 靠它区分"用户什么都没说"（该走意图分类，让'你好'
+        进寒暄分支）和"说了一半在等回答"（bypass 分类直接抽取）。
+        2026-10-30 实测踩坑：空 brief 被当成'在等回答'，第一条消息
+        永远绕过意图分类。"""
+        return (self.city is None and self.days is None
+                and self.date_start is None and self.budget is None
+                and self.pace is None and self.transport is None
+                and self.origin is None and self.intercity is None
+                and not self.interests and not self.must_go and not self.avoid)
+
     def missing_critical(self) -> list[str]:
         """返回缺失的必填项（ask_missing 一次只问一个）。
         city / days 是硬门槛；date_start 不阻塞——天气链路本就支持

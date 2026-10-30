@@ -27,12 +27,15 @@ from app.graph.state import AgentState
 
 
 def route_entry(state: dict) -> str:
-    """入口分流：正在回答追问（critical 缺失或软性项没答）→ 直接抽取，
-    分类器不该打断 slot filling；其余先进意图分类。"""
+    """入口分流：正在回答追问（brief 有内容但缺项）→ 直接抽取，
+    分类器不该打断 slot filling；brief 完全为空或有完整需求 → 先意图分类
+    （'你好'这类消息不该被当成需求抽取）。"""
     if state.get("stage") == "clarify":
         return "extract_brief"
     brief = state.get("brief")
-    if brief is not None:
+    # 坑：Session 新建时 brief 是空 PlanningBrief() 而非 None，必须用 is_empty()
+    # 区分"用户什么都没说"和"说了一半在等回答"——否则第一条消息永远绕过分类
+    if brief is not None and not brief.is_empty():
         if brief.missing_critical():
             return "extract_brief"
         asked = set(state.get("asked_extras") or [])
