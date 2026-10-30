@@ -11,6 +11,7 @@ from app.graph.nodes import (
     chitchat_reply,
     classify_intent,
     route_after_classify,
+    search_reply,
 )
 from app.llm import LLMError
 
@@ -109,3 +110,97 @@ async def test_chitchat_reply_fallback():
                                 "plan": None})
     assert out["messages"][0].content
     assert out["stage"] == "new"
+
+
+# ---------- search_ask：查计划外信息并介绍（2026-10-30 用户实测缺口） ----------
+
+def test_search_ask_routes_to_search_reply():
+    assert route_after_classify({"intent": "search_ask", "plan": None}) == "search_reply"
+    # 有行程也一样——查计划外信息不依赖行程存在
+    assert route_after_classify({"intent": "search_ask", "plan": object()}) == "search_reply"
+
+
+def _mk_poi(name, rating, price=None, hours=None):
+    from datetime import datetime as _dt
+    from app.models.facts import Poi
+    return Poi(poi_id=f"id-{name}", name=name, category="viewpoint",
+               raw_typecode="景点", location=(118.1, 24.4), rating=rating,
+               price_avg=price, open_hours=hours, address=f"{name}路1号",
+               fetched_at=_dt(2026, 10, 30, 9, 0))
+
+
+@pytest.mark.anyio
+async def test_search_reply_happy_path(monkeypatch):
+    """查"厦门最热门的景点"→ 高德现查 → LLM 组稿（数字全来自结果）。"""
+    async def fake_chat_json(system, user):
+        if "搜索查询构造器" in system:
+            return {"city": "厦门", "keywords": ["景点"]}
+        return {"intro": "鼓浪屿4.8分最热门；菽庄花园4.6分，人均30元。"}
+
+    async def fake_search(city, keywords, **kw):
+        assert city == "厦门" and keywords == ["景点"]
+        return [_mk_poi("鼓浪屿", 4.8), _mk_poi("菽庄花园", 4.6, price=30)]
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", fake_search)
+    out = await search_reply({"messages": [HumanMessage(content="介绍一下厦门最热门的景点")],
+                              "brief": PlanningBrief()})
+    assert "鼓浪屿" in out["messages"][0].content
+    assert out["stage"] == "done"
+
+
+@pytest.mark.anyio
+async def test_search_reply_audit_rejects_hallucinated_numbers(monkeypatch):
+    """intro 编了搜索结果里没有的数字 → 审计拒收 → 事实列表兜底。"""
+    async def fake_chat_json(system, user):
+        if "搜索查询构造器" in system:
+            return {"city": "厦门", "keywords": ["景点"]}
+        return {"intro": "鼓浪屿门票90元，建于1843年。"}  # 两个数字都是编的
+
+    async def fake_search(city, keywords, **kw):
+        return [_mk_poi("鼓浪屿", 4.8)]
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", fake_search)
+    out = await search_reply({"messages": [HumanMessage(content="查查厦门景点")],
+                              "brief": PlanningBrief()})
+    text = out["messages"][0].content
+    assert "鼓浪屿" in text and "4.8分" in text   # 事实列表兜底
+    assert "1843" not in text and "门票90" not in text
+
+
+@pytest.mark.anyio
+async def test_search_reply_no_city_asks(monkeypatch):
+    """城市抽不到、brief 里也没有 → 追问城市，不瞎查。"""
+    async def fake_chat_json(system, user):
+        if "搜索查询构造器" in system:
+            return {"city": None, "keywords": ["景点"]}
+        raise AssertionError("不应走到组稿")
+
+    async def fake_search(city, keywords, **kw):
+        raise AssertionError("不应调高德")
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", fake_search)
+    out = await search_reply({"messages": [HumanMessage(content="最热门的景点有哪些")],
+                              "brief": PlanningBrief()})
+    assert "哪个城市" in out["messages"][0].content
+
+
+@pytest.mark.anyio
+async def test_search_reply_city_falls_back_to_brief(monkeypatch):
+    """消息里没说城市 → 用 brief 里的目的地城市（行程上下文合理延伸）。"""
+    async def fake_chat_json(system, user):
+        if "搜索查询构造器" in system:
+            return {"city": None, "keywords": ["博物馆"]}
+        return {"intro": "西藏博物馆4.4分。"}
+
+    async def fake_search(city, keywords, **kw):
+        assert city == "拉萨"
+        return [_mk_poi("西藏博物馆", 4.4)]
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", fake_search)
+    out = await search_reply({"messages": [HumanMessage(content="有什么博物馆")],
+                              "brief": PlanningBrief(city="拉萨")})
+    assert "西藏博物馆" in out["messages"][0].content

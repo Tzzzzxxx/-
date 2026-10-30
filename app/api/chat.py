@@ -56,6 +56,7 @@ _STAGE_EVENTS = {
                             if out.get("plan") else "修改完成"}),
     "compose": None,       # 组合逻辑特殊（delta + plan 两个事件），单独处理
     "explain": None,       # 讲解节点的文本走 messages → delta
+    "search_reply": None,  # 查询介绍节点的文本走 messages → delta
     "remember": None,      # 静默节点
 }
 

@@ -22,6 +22,7 @@ from app.graph.nodes import (
     route_after_classify,
     route_after_extract,
     route_after_patch,
+    search_reply,
 )
 from app.graph.state import AgentState
 
@@ -58,6 +59,7 @@ def build_graph():
     g.add_node("remember", remember)
     g.add_node("patch_plan", patch_plan)
     g.add_node("explain", explain)
+    g.add_node("search_reply", search_reply)
 
     # 条件入口映射表显式写全——route 返回的字符串只能是这几处，写错立即暴露
     g.add_conditional_edges(
@@ -67,9 +69,11 @@ def build_graph():
     g.add_conditional_edges(
         "classify_intent", route_after_classify,
         {"chitchat_reply": "chitchat_reply", "explain": "explain",
+         "search_reply": "search_reply",
          "extract_brief": "extract_brief", "patch_plan": "patch_plan"},
     )
     g.add_edge("chitchat_reply", END)
+    g.add_edge("search_reply", END)
     g.add_edge("extract_brief", "recall_memory")
     # 条件边映射表显式写全——route 返回的字符串只能是这两处，写错立即暴露
     g.add_conditional_edges(

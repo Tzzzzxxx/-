@@ -15,7 +15,8 @@ from langchain_core.messages import AIMessage
 from app.config import settings
 from app.graph.prompts import (EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM,
                                EXPLAIN_SYSTEM, INTENT_CLASSIFY_SYSTEM,
-                               CHITCHAT_SYSTEM, clarify_question)
+                               CHITCHAT_SYSTEM, SEARCH_QUERY_SYSTEM,
+                               SEARCH_REPLY_SYSTEM, clarify_question)
 from app.llm import LLMError, chat_json
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, SourceRef
@@ -213,7 +214,7 @@ async def classify_intent(state: dict) -> dict:
     except LLMError as e:
         logger.warning("[intent] LLM 分类失败，走启发式: %s", e)
         intent = None
-    if intent not in ("modify", "ask", "new_trip", "chitchat"):
+    if intent not in ("modify", "ask", "new_trip", "chitchat", "search_ask"):
         if has_plan and _looks_like_question(text):
             intent = "ask"
         elif _looks_like_replan(text):
@@ -224,10 +225,13 @@ async def classify_intent(state: dict) -> dict:
 
 
 def route_after_classify(state: dict) -> str:
-    """意图 → 节点。无行程时 modify/ask 都当新需求处理（explain/patch 需要行程）。"""
+    """意图 → 节点。search_ask 是查计划外信息（不依赖行程存在）；
+    无行程时 modify/ask 都当新需求处理（explain/patch 需要行程）。"""
     intent = state.get("intent")
     if intent == "chitchat":
         return "chitchat_reply"
+    if intent == "search_ask":
+        return "search_reply"
     if state.get("plan") is not None:
         return {"ask": "explain", "new_trip": "extract_brief"}.get(intent, "patch_plan")
     return "extract_brief"
@@ -319,6 +323,66 @@ def _template_intro(plan: TripPlan, facts: dict[str, Poi]) -> str:
             lines.append(f"第{i}天：{names}")
     body = "；".join(lines) if lines else "暂无可介绍的安排"
     return f"{body}。每个地点的推荐理由和营业信息看右侧行程卡。"
+
+
+async def search_reply(state: dict) -> dict:
+    """查询介绍节点（第五意图 search_ask）："厦门最热门的景点""你自己查了再介绍"
+    ——行程外信息。纪律与 explain 一致：高德现查事实 → LLM 只准用搜索结果组稿
+    → 数字审计，编数字即降级为事实列表。2026-10-30 实测：这类消息此前被分进
+    ask，explain 只能讲行程内的点，用户要查计划外的就答偏。"""
+    question = state["messages"][-1].content if state["messages"] else ""
+
+    # 1) 抽查询：城市 + 高德关键词（一次 LLM 调用）
+    try:
+        q = await chat_json(SEARCH_QUERY_SYSTEM, question)
+        city = q.get("city") or state["brief"].city
+        keywords = q.get("keywords") or []
+    except LLMError as e:
+        logger.warning("[search_reply] 查询抽取降级: %s", e)
+        city, keywords = state["brief"].city, []
+    if not city:
+        return {"messages": [AIMessage(content="查哪个城市的？说了城市我马上去查。")],
+                "stage": "done"}
+    if not keywords:
+        keywords = ["景点"]
+
+    # 2) 高德现查事实——唯一事实源，查不到就直说，绝不编
+    try:
+        pois = await search_poi(city, keywords, limit=12)
+    except Exception as e:
+        logger.warning("[search_reply] 高德搜索失败: %s", e)
+        pois = []
+    if not pois:
+        return {"messages": [AIMessage(
+                    content=f"{city}没查到相关结果，换个说法试试（比如\"博物馆\"\"夜景\"）。")],
+                "stage": "done"}
+
+    # 3) 只喂事实字段；评分高的排前面，帮模型聚焦
+    import json as _json
+    ranked = sorted(pois, key=lambda p: (p.rating or 0), reverse=True)[:8]
+    view = _json.dumps({"city": city, "results": [
+        {"name": p.name, "type": p.category, "rating": p.rating,
+         "price_avg": p.price_avg, "address": p.address or None,
+         "hours": p.open_hours}
+        for p in ranked], "query": question}, ensure_ascii=False)
+
+    # 4) LLM 组稿 + 数字审计：intro 里的数字必须来自搜索结果
+    try:
+        raw = await chat_json(SEARCH_REPLY_SYSTEM, f"用户问题：{question}\n\n搜索结果：{view}")
+        intro = raw.get("intro")
+        if not isinstance(intro, str) or not intro.strip():
+            raise LLMError("search_reply 输出为空")
+        if not _numbers_in_facts(intro, view):
+            raise LLMError("intro 出现了搜索结果里没有的数字，拒绝放行")
+    except LLMError as e:
+        logger.warning("[search_reply] 降级为事实列表: %s", e)
+        lines = []
+        for p in ranked[:5]:
+            score = f"{p.rating}分" if p.rating else "暂无评分"
+            price = f"，人均¥{p.price_avg:.0f}" if p.price_avg else ""
+            lines.append(f"{p.name}（{score}{price}）")
+        intro = f"在{city}查到这些（按评分排序）：{'；'.join(lines)}。"
+    return {"messages": [AIMessage(content=intro)], "stage": "done"}
 
 
 async def patch_plan(state: dict) -> dict:
