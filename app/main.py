@@ -28,8 +28,19 @@ app.include_router(trip_router)
 
 @app.get("/health")
 def health() -> dict:
-    # 存活探针：不依赖任何外部服务，只要进程活着就返回 ok
-    return {"ok": True}
+    # 存活探针：不依赖任何外部服务，只要进程活着就返回 ok。
+    # code_version = 启动时工作区的 git 短哈希——用于排查"改了代码怎么没生效"
+    # （uvicorn 不带 --reload 时启动后代码改动不会加载，2026-10-30 实测踩过）。
+    import subprocess
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            capture_output=True, text=True, timeout=3,
+            cwd=Path(__file__).resolve().parent.parent,
+        ).stdout.strip()
+    except Exception:
+        sha = "unknown"
+    return {"ok": True, "code_version": sha}
 
 
 # M3-2：前端单页。必须注册在所有 API 路由之后——mount("/") 会兜住
