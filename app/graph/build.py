@@ -10,6 +10,7 @@ from langgraph.graph import END, START, StateGraph
 from app.graph.nodes import (
     ask_missing,
     compose,
+    explain,
     extract_brief,
     gather_facts,
     patch_plan,
@@ -37,6 +38,7 @@ def build_graph():
     g.add_node("compose", compose)
     g.add_node("remember", remember)
     g.add_node("patch_plan", patch_plan)
+    g.add_node("explain", explain)
 
     # 条件入口映射表显式写全——route 返回的字符串只能是这两处，写错立即暴露
     g.add_conditional_edges(
@@ -55,10 +57,11 @@ def build_graph():
     g.add_edge("rank_and_plan", "compose")
     g.add_edge("compose", "remember")
     g.add_edge("remember", END)
-    # 增量修改的逃生口：patch 失败但识别出重规划意图 → 回 extract 重走新生成
+    # 增量修改的逃生口：patch 失败但识别出重规划意图 → 回 extract 重走新生成；
+    # 咨询/讲解类问题 → explain（只准讲事实）
     g.add_conditional_edges(
         "patch_plan",
         route_after_patch,
-        {"compose": "compose", "extract_brief": "extract_brief"},
+        {"compose": "compose", "extract_brief": "extract_brief", "explain": "explain"},
     )
     return g.compile()

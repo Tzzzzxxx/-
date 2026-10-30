@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta
 from langchain_core.messages import AIMessage
 
 from app.config import settings
-from app.graph.prompts import EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM, clarify_question
+from app.graph.prompts import EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM, EXPLAIN_SYSTEM, clarify_question
 from app.llm import LLMError, chat_json
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, SourceRef
@@ -198,9 +198,61 @@ def _looks_like_replan(text: str) -> bool:
 
 
 def route_after_patch(state: dict) -> str:
-    """patch_plan 后的条件边：识别出重规划意图 → 回 extract 重走新生成；
+    """patch_plan 后的三向条件边：重规划 → 回 extract；讲解类问题 → explain；
     正常修改 → compose 重写理由。"""
-    return "extract_brief" if state.get("replan") else "compose"
+    if state.get("replan"):
+        return "extract_brief"
+    return "explain" if state.get("explain") else "compose"
+
+
+def _looks_like_question(text: str) -> bool:
+    """讲解/咨询类问题（"介绍一下每个地点""为什么选这里"）——既不是修改
+    也不是重开，走 explain 通道而不是回"没听懂"。"""
+    return bool(re.search(
+        r"介绍|讲讲|说说|为什么|怎么[么样样]|值得|好玩|推荐|哪些|是什么|啥样", text))
+
+
+async def explain(state: dict) -> dict:
+    """讲解节点：LLM 按天介绍行程里的地点，只准用事实字段。
+    输出过数字审计（intro 里出现的数字必须都在行程 JSON 里出现过），
+    失败/越权 → 事实模板兜底。2026-10-30 实测："帮我介绍一下计划里的
+    每一个地点"落进修改分支被回"没听懂"——系统缺一个咨询入口。"""
+    plan: TripPlan | None = state.get("plan")
+    if plan is None:
+        return {"messages": [AIMessage(content="还没有行程可介绍，先生成一份吧")],
+                "stage": "done"}
+    facts = {p.poi_id: p for p in state["candidates"]}
+    view = _readonly_view(plan, facts)
+    try:
+        raw = await chat_json(EXPLAIN_SYSTEM, view)
+        intro = raw.get("intro")
+        if not isinstance(intro, str) or not intro.strip():
+            raise LLMError("explain 输出为空")
+        if not _numbers_in_facts(intro, view):
+            raise LLMError("explain 出现了行程 JSON 里没有的数字，拒绝放行")
+    except LLMError as e:
+        logger.warning("[explain] 降级为模板介绍: %s", e)
+        intro = _template_intro(plan, facts)
+    return {"messages": [AIMessage(content=intro)], "stage": "done"}
+
+
+def _numbers_in_facts(text: str, view: str) -> bool:
+    """数字审计：intro 里每个数字 token 必须在行程 JSON 里出现过。
+    view 本身就是事实全集（评分/人均/时间/花费都在里面），比逐字段比对更稳。"""
+    allowed = set(_NUM_RE.findall(view))
+    return all(tok in allowed for tok in _NUM_RE.findall(text))
+
+
+def _template_intro(plan: TripPlan, facts: dict[str, Poi]) -> str:
+    """讲解兜底：只拼事实字段，天然过审计。"""
+    lines = []
+    for i, d in enumerate(plan.days, 1):
+        names = "、".join(facts[b.poi_id].name for b in d.blocks
+                          if b.poi_id in facts)
+        if names:
+            lines.append(f"第{i}天：{names}")
+    body = "；".join(lines) if lines else "暂无可介绍的安排"
+    return f"{body}。每个地点的推荐理由和营业信息看右侧行程卡。"
 
 
 async def patch_plan(state: dict) -> dict:
@@ -224,8 +276,12 @@ async def patch_plan(state: dict) -> dict:
             # 回"没听懂"。patch 分类器只认结构化指令，整段新需求该走重规划
             return {"replan": True, "stage": "new",
                     "messages": [AIMessage(content="好，按新需求重新规划。")]}
-        return {"messages": [AIMessage(content=f"没听懂这条修改指令：{e}")],
-                "stage": "done"}
+        if _looks_like_question(text):
+            # 2026-10-30 实测："帮我介绍一下计划里的每一个地点"也被回"没听懂"
+            # ——咨询类问题走 explain 通道
+            return {"explain": True, "stage": "done"}
+        # PatchError 自带"没听懂…试试…"完整文案，别再包一层（曾经双重前缀）
+        return {"messages": [AIMessage(content=str(e))], "stage": "done"}
 
     if op.op == "budget_down":
         # §5.4：降/改预算影响全局打分与预算过滤 → 全量重排（唯一要全量的）
@@ -459,6 +515,7 @@ def _readonly_view(plan: TripPlan, facts: dict[str, Poi]) -> str:
             for d in plan.days
         ],
         "budget": plan.brief_snapshot.budget,
+        "estimated_cost": plan.estimated_cost,
         "interests": plan.brief_snapshot.interests,
     }
     return _json.dumps(payload, ensure_ascii=False)

@@ -8,8 +8,11 @@ from langchain_core.messages import AIMessage, HumanMessage
 from app.graph.nodes import (
     PlanningBrief,
     _apply_direction_guard,
+    _looks_like_question,
     _looks_like_replan,
+    _numbers_in_facts,
     _slot_pending_answer,
+    _template_intro,
 )
 
 
@@ -60,3 +63,40 @@ def test_replan_detection():
     # 普通修改指令不算重开
     assert not _looks_like_replan("第二天去掉兵马俑")
     assert not _looks_like_replan("把晚餐移到第3天")
+
+
+def test_question_detection():
+    """咨询/讲解类问题走 explain 通道（2026-10-30 实测被回"没听懂"）。"""
+    assert _looks_like_question("帮我介绍一下计划里的每一个地点")
+    assert _looks_like_question("为什么选布达拉宫")
+    assert _looks_like_question("西藏自然科学博物馆好玩吗")
+    # 修改指令不是咨询
+    assert not _looks_like_question("第二天去掉兵马俑")
+    assert not _looks_like_question("预算改成2000")
+
+
+def test_number_audit():
+    """intro 里的数字必须都在行程 JSON 里出现过，编造即拒绝。"""
+    view = '{"blocks":[{"name":"西藏博物馆","rating":4.4,"time":"11:30-13:50"}],"estimated_cost":269}'
+    assert _numbers_in_facts("西藏博物馆评分4.4，总花费约269元", view)
+    assert not _numbers_in_facts("博物馆海拔3650米", view)
+
+
+def test_template_intro_lists_day_names():
+    """讲解兜底：按天列地点名，只拼事实。"""
+    from datetime import date as _d, datetime as _dt
+    from app.models.facts import Poi
+    from app.models.plan import Block, DayPlan, TripPlan
+
+    poi = Poi(poi_id="p1", name="八廓街", category="district",
+              location=(91.13, 29.65), raw_typecode="景点",
+              fetched_at=_dt(2026, 11, 1, 9, 0))
+    plan = TripPlan(
+        version=1,
+        brief_snapshot=PlanningBrief(city="拉萨", days=1),
+        days=[DayPlan(date=_d(2026, 11, 1), weather=None,
+                      blocks=[Block(poi_id="p1", start="09:00", end="10:30")])],
+        alternates=[], sources=[],
+    )
+    intro = _template_intro(plan, {"p1": poi})
+    assert "第1天" in intro and "八廓街" in intro
