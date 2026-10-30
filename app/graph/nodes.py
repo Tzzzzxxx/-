@@ -197,6 +197,20 @@ _IDENTITY_RE = re.compile(
     r"你(是|叫)(个?)(什么|啥).{0,4}(模型|ai|机器人|谁|助手)|你是谁"
     r"|你能.{0,2}(干|做)什么|你会什么|介绍(一下)?你自己", re.I)
 
+# 2026-10-30 实测："详细介绍下鼓浪屿，位置/以什么出名/游玩攻略"——鼓浪屿明明在
+# 行程里，deepseek 却分类成 ask 走 explain；explain 只有行程 JSON 的字段，
+# 没有位置/背景/玩法，LLM 一写就撞数字审计 → 降级成全程概述模板（答非所问）。
+# 这类"要地点介绍资料"的问题无论地点在不在行程里都该现查——行程 JSON 里
+# 根本没有这些数据。守卫在 LLM 分类之前，不信任分类器的措辞判断。
+_SEARCH_ASK_RE = re.compile(
+    r"详细介绍|以什么出名|为什么出名|游玩攻略|旅游攻略|怎么玩|好玩吗|值得去吗"
+    r"|位置在哪|在哪里|在哪个位置|有什么好玩")
+# 带这些词是在提"规划需求"（天数/人数/预算），不是查资料 → 交给 LLM 分类
+_PLANNING_HINT_RE = re.compile(
+    r"\d+\s*天|[一二两三四五六七]天|预算|大人|孩子|带娃|亲子|出发|人均")
+# 问的是行程结构本身（第几天/概览/为什么这么排）→ 仍走 explain
+_ITIN_RE = re.compile(r"行程|计划|安排|第.{1,3}天|概览|天数")
+
 
 async def classify_intent(state: dict) -> dict:
     """入口统一意图分类：modify / ask / new_trip / chitchat。
@@ -207,6 +221,11 @@ async def classify_intent(state: dict) -> dict:
 
     if _GREETING_RE.fullmatch(text.strip()) or _IDENTITY_RE.search(text):
         return {"intent": "chitchat"}
+    # 确定性守卫：要地点介绍资料（详细介绍/出名/攻略/怎么玩）→ 现查现答。
+    # 规划需求（带天数/预算）和行程结构问题不拦，交给 LLM 分类。
+    if (_SEARCH_ASK_RE.search(text) and not _PLANNING_HINT_RE.search(text)
+            and not _ITIN_RE.search(text)):
+        return {"intent": "search_ask"}
     try:
         raw = await chat_json(INTENT_CLASSIFY_SYSTEM,
                               f"{'已有行程' if has_plan else '还没有行程'}\n用户消息：{text}")
@@ -302,7 +321,7 @@ async def explain(state: dict) -> dict:
             raise LLMError("explain 出现了行程 JSON 里没有的数字，拒绝放行")
     except LLMError as e:
         logger.warning("[explain] 降级为模板介绍: %s", e)
-        intro = _template_intro(plan, facts)
+        intro = _template_intro(plan, facts, question)
     return {"messages": [AIMessage(content=intro)], "stage": "done"}
 
 
@@ -313,16 +332,46 @@ def _numbers_in_facts(text: str, view: str) -> bool:
     return all(tok in allowed for tok in _NUM_RE.findall(text))
 
 
-def _template_intro(plan: TripPlan, facts: dict[str, Poi]) -> str:
-    """讲解兜底：只拼事实字段，天然过审计。"""
+def _template_intro(plan: TripPlan, facts: dict[str, Poi], question: str = "") -> str:
+    """讲解兜底：只拼事实字段，天然过审计。2026-10-30 实测：用户点名问某地
+    （"详细介绍下鼓浪屿"），全程逐天概述就是答非所问——只讲被点名的地点。"""
+    targets = {p.name for p in facts.values()
+               if _mentions(p.name, question)} if question else set()
     lines = []
     for i, d in enumerate(plan.days, 1):
-        names = "、".join(facts[b.poi_id].name for b in d.blocks
-                          if b.poi_id in facts)
-        if names:
-            lines.append(f"第{i}天：{names}")
+        for b in d.blocks:
+            p = facts.get(b.poi_id)
+            if p is None:
+                continue
+            if targets and p.name not in targets:
+                continue
+            lines.append(f"第{i}天 {b.start}-{b.end} {p.name}"
+                         + (f"（{p.rating}分）" if p.rating is not None else ""))
+    if not lines:
+        for i, d in enumerate(plan.days, 1):
+            names = "、".join(facts[b.poi_id].name for b in d.blocks
+                              if b.poi_id in facts)
+            if names:
+                lines.append(f"第{i}天：{names}")
     body = "；".join(lines) if lines else "暂无可介绍的安排"
     return f"{body}。每个地点的推荐理由和营业信息看右侧行程卡。"
+
+
+# 问题里出现这些词不代表在点名某个地点
+_MENTION_STOP = {"介绍", "详细", "一下", "行程", "计划", "地点", "安排",
+                 "推荐", "每个", "哪些", "什么", "怎么", "为什么", "出名",
+                 "攻略", "位置", "好玩", "讲讲", "说说", "景点"}
+
+
+def _mentions(name: str, question: str) -> bool:
+    """简称匹配：问题与地点名共享 ≥2 字片段即算点名（"鼓浪屿" ⊂
+    "鼓浪屿风景名胜区"；"详细介绍下鼓浪屿"里"下"字会把整段黏成一个词，
+    所以从地点名取片段去问题里找，从长到短，命中即 True）。"""
+    n = len(name)
+    frags = sorted({name[i:j] for i in range(n - 1)
+                    for j in range(i + 2, n + 1)} - _MENTION_STOP,
+                   key=len, reverse=True)
+    return any(f in question for f in frags)
 
 
 async def search_reply(state: dict) -> dict:

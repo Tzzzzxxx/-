@@ -204,3 +204,80 @@ async def test_search_reply_city_falls_back_to_brief(monkeypatch):
     out = await search_reply({"messages": [HumanMessage(content="有什么博物馆")],
                               "brief": PlanningBrief(city="拉萨")})
     assert "西藏博物馆" in out["messages"][0].content
+
+
+# ---------- 介绍类守卫（2026-10-30 用户实测：行程内地点的详细介绍被分进 ask，
+# explain 没有位置/出名/玩法数据 → 降级全程概述模板，答非所问） ----------
+
+@pytest.mark.anyio
+async def test_intro_of_plan_poi_forces_search_ask(monkeypatch):
+    """详细介绍行程里的地点（位置/出名/攻略）→ 守卫强制 search_ask，
+    不信任 LLM 分类（deepseek 实测把它分成 ask）。LLM 若被调用即失败。"""
+    async def must_not_call(system, user):
+        raise AssertionError("介绍类守卫应在 LLM 之前生效")
+
+    monkeypatch.setattr(nodes, "chat_json", must_not_call)
+    text = "给我详细介绍下鼓浪屿，比如位置，以什么出名，到了那里能玩什么，游玩攻略"
+    plan = object()
+    out = await classify_intent(_state(text, plan=plan))
+    assert out["intent"] == "search_ask"
+    assert route_after_classify({**out, "plan": plan}) == "search_reply"
+
+
+@pytest.mark.anyio
+async def test_intro_guard_spares_planning_requests(monkeypatch):
+    """带天数/预算/人数的是规划需求，不拦 → 走 LLM 分类结果。"""
+    async def fake_chat_json(system, user):
+        return {"intent": "new_trip"}
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    out = await classify_intent(_state("西安3天带6岁孩子玩什么，预算3000"))
+    assert out["intent"] == "new_trip"
+
+
+@pytest.mark.anyio
+async def test_intro_guard_spares_itinerary_structure(monkeypatch):
+    """问行程结构本身（概览/第几天/为什么这么排）→ 仍走 ask/explain。"""
+    async def fake_chat_json(system, user):
+        return {"intent": "ask"}
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    plan = object()
+    out = await classify_intent(_state("详细介绍一下这个行程", plan=plan))
+    assert out["intent"] == "ask"
+    assert route_after_classify({**out, "plan": plan}) == "explain"
+
+
+@pytest.mark.anyio
+async def test_explain_fallback_targets_named_poi(monkeypatch):
+    """explain 兜底：问题点名行程里的地名 → 只讲那个点，不给全程概述。"""
+    from datetime import datetime as _dt, time as _time
+    from app.models.brief import PlanningBrief as PB
+    from app.models.facts import Poi as PoiM
+    from app.models.plan import Block, DayPlan, TripPlan
+
+    def poi(pid, name, rating):
+        return PoiM(poi_id=pid, name=name, category="viewpoint",
+                    raw_typecode="景点", location=(118.1, 24.4), rating=rating,
+                    price_avg=None, open_hours=None, address=f"{name}路1号",
+                    fetched_at=_dt(2026, 10, 30, 9, 0))
+
+    facts = {"gly": poi("gly", "鼓浪屿风景名胜区", 4.7),
+             "bwg": poi("bwg", "厦门博物馆", 4.5)}
+    day = DayPlan(date=None, weather=None, blocks=[
+        Block(start=_time(9, 0), end=_time(11, 0), poi_id="bwg"),
+        Block(start=_time(13, 30), end=_time(17, 30), poi_id="gly"),
+    ])
+    plan = TripPlan(version=1, brief_snapshot=PB(), days=[day])
+
+    async def boom(system, user):
+        raise LLMError("down")
+
+    monkeypatch.setattr(nodes, "chat_json", boom)
+    state = {"messages": [HumanMessage(content="详细介绍下鼓浪屿，以什么出名")],
+             "plan": plan, "candidates": list(facts.values()),
+             "brief": PB()}
+    out = await nodes.explain(state)
+    text = out["messages"][0].content
+    assert "鼓浪屿风景名胜区" in text and "第1天" in text
+    assert "厦门博物馆" not in text   # 不再全程概述
