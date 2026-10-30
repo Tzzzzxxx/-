@@ -47,9 +47,52 @@ async def extract_brief(state: dict) -> dict:
         logger.warning("[extract] 降级为空 patch: %s", e)
         patch_raw = {}
     patch = _safe_brief(patch_raw)
+    _apply_direction_guard(patch, user_text)
+    note = _slot_pending_answer(patch, user_text, state.get("messages", []))
     brief = state["brief"].model_copy(deep=True)
     brief.merge(patch)
-    return {"brief": brief}
+    out = {"brief": brief}
+    if note:
+        out["messages"] = [AIMessage(content=note)]
+    return out
+
+
+# "从X出发 / 从X过来 / 我从X来"——X 是出发地，绝不是目的地。
+# 2026-10-30 实测：用户答"从哪个城市出发？"→"深圳"，被白名单命中成 city
+# 覆盖了已确认的拉萨，后续全链路（怎么到深圳→排深圳行程）集体方向反了。
+_ORIGIN_RE = re.compile(r"从([\u4e00-\u9fa5]{2,6}?)(?:市)?\s*(?:出发|过来|过来玩|飞过来|[来过])")
+
+
+def _apply_direction_guard(patch: PlanningBrief, user_text: str) -> None:
+    """确定性方向守卫：用户文本里的"从X出发/从X来"强制 slot 到 origin；
+    如果抽取器把 X 当成了 city，撤销覆盖（目的地只能由用户明说"去X/X玩"得出）。"""
+    m = _ORIGIN_RE.search(user_text)
+    if not m:
+        return
+    patch.origin = m.group(1)
+    if patch.city == m.group(1):
+        patch.city = None
+
+
+def _slot_pending_answer(patch: PlanningBrief, user_text: str,
+                         messages: list) -> str | None:
+    """追问上下文槽位：用户在回答"从哪个城市出发？"时，简短的城市名答案
+    应该填 origin 而不是 city。判定依据是上一条 AI 消息问的是什么。
+    返回值是需要追加给用户的说明文案（如"票价查不了"的诚实告知），没有则 None。"""
+    last_ai = ""
+    for m in reversed(messages[:-1]):
+        if getattr(m, "type", "") == "ai":
+            last_ai = m.content or ""
+            break
+    if "从哪个城市出发" in last_ai and patch.city is not None:
+        # 用户在答出发地问题：抽出来的"城市"其实全是出发地
+        patch.origin = patch.origin or patch.city
+        patch.city = None
+    if "怎么到" in last_ai and patch.intercity:
+        # 用户在答大交通问题时顺带问票价——我们没有票价事实源，诚实告知
+        if re.search(r"查|多少[钱块元]|价格", user_text):
+            return "票价没有可查的数据源，我不能编数字——需要你在 12306 / 航司 App 看一眼；查到后告诉我数额，我帮你算进预算。"
+    return None
 
 
 def _safe_brief(raw: dict) -> PlanningBrief:
@@ -144,6 +187,22 @@ async def remember(state: dict) -> dict:
     return {}
 
 
+def _looks_like_replan(text: str) -> bool:
+    """增量修改失败时判断是不是"重开/重新规划"意图。
+    启发式：明确的重开词，或消息里带城市名（说明用户在讲新需求而非改行程）。"""
+    from app.llm import _CITIES
+
+    if re.search(r"重新规划|重新来|重开|重来|换(个|一个|座)[城地]|不对|搞错|错了", text):
+        return True
+    return any(c in text for c in _CITIES)
+
+
+def route_after_patch(state: dict) -> str:
+    """patch_plan 后的条件边：识别出重规划意图 → 回 extract 重走新生成；
+    正常修改 → compose 重写理由。"""
+    return "extract_brief" if state.get("replan") else "compose"
+
+
 async def patch_plan(state: dict) -> dict:
     """M2-2 增量修改（§5.4）：规则分类 + 结构化 patch，不重新生成整份 plan。
     budget_down 是唯一全量重排的 op——改 brief 后重跑 rank_and_plan，版本 +1。
@@ -160,6 +219,11 @@ async def patch_plan(state: dict) -> dict:
     try:
         op = await classify_patch(text, facts)
     except PatchError as e:
+        if _looks_like_replan(text):
+            # 2026-10-30 实测："我是从深圳出发去拉萨，你搞错了"落在增量分支被
+            # 回"没听懂"。patch 分类器只认结构化指令，整段新需求该走重规划
+            return {"replan": True, "stage": "new",
+                    "messages": [AIMessage(content="好，按新需求重新规划。")]}
         return {"messages": [AIMessage(content=f"没听懂这条修改指令：{e}")],
                 "stage": "done"}
 

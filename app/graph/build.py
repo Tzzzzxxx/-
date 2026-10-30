@@ -17,6 +17,7 @@ from app.graph.nodes import (
     recall_memory,
     remember,
     route_after_extract,
+    route_after_patch,
 )
 from app.graph.state import AgentState
 
@@ -54,5 +55,10 @@ def build_graph():
     g.add_edge("rank_and_plan", "compose")
     g.add_edge("compose", "remember")
     g.add_edge("remember", END)
-    g.add_edge("patch_plan", "compose")
+    # 增量修改的逃生口：patch 失败但识别出重规划意图 → 回 extract 重走新生成
+    g.add_conditional_edges(
+        "patch_plan",
+        route_after_patch,
+        {"compose": "compose", "extract_brief": "extract_brief"},
+    )
     return g.compile()

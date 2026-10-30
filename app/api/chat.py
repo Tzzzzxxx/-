@@ -102,12 +102,15 @@ async def chat(req: ChatRequest):
                 if node == "compose":
                     plan = out.get("plan")
                     if plan is not None:
-                        # delta：理由文案（mock/真实 LLM 都是一次性产出，这里整段发；
-                        # 真要逐 token 流式得让 provider 支持 async 迭代，M3-2 再说）
-                        reasons = [b.reason for d in plan.days
-                                   for b in d.blocks if b.reason]
-                        if reasons:
-                            yield _sse("delta", {"text": "\n".join(reasons)})
+                        # 聊天流只发一行情报（天数/安排数/花费），逐块理由在
+                        # 行程卡里——之前把每个 block 的 reason 全量倒进对话，
+                        # 14 条"4.6分，就近解决用餐"刷屏且毫无信息量
+                        n_blocks = sum(len(d.blocks) for d in plan.days)
+                        cost = f"¥{plan.estimated_cost:.0f}" if plan.estimated_cost else "—"
+                        yield _sse("delta", {"text":
+                            f"行程已生成/更新至 v{plan.version}：{len(plan.days)} 天 · "
+                            f"{n_blocks} 个安排 · 预计 {cost}（门票+餐饮）。"
+                            "逐时段安排和每个地点的推荐理由看右侧行程卡。"})
                         yield _sse("plan", {
                             "plan": plan.model_dump(mode="json"),
                             "transport_cost": plan_transport_cost(plan),
