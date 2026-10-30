@@ -60,9 +60,18 @@ def _safe_brief(raw: dict) -> PlanningBrief:
                "pace", "interests", "transport", "origin", "intercity",
                "intercity_cost", "must_go", "avoid"}
     data = {k: v for k, v in raw.items() if k in allowed and v is not None}
-    if isinstance(data.get("party"), dict):
-        data["party"] = Party(**{k: v for k, v in data["party"].items()
-                                 if k in ("adults", "children", "child_ages")})
+    if "party" in data:
+        # deepseek 会按 prompt 指令返回 {"adults": null, "children": null}——
+        # null 值先滤掉；全空/不是 dict 则整个丢弃（拿默认值冒充"用户说过"会污染记忆）
+        if isinstance(data["party"], dict):
+            party_data = {k: v for k, v in data["party"].items()
+                          if k in ("adults", "children", "child_ages") and v is not None}
+            if party_data:
+                data["party"] = Party(**party_data)
+            else:
+                data.pop("party")
+        else:
+            data.pop("party")
     if data.get("days") is not None:
         data["days"] = max(1, min(7, int(data["days"])))  # 现实区间钳制
     if data.get("budget") is not None:
