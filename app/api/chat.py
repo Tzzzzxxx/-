@@ -81,6 +81,7 @@ async def chat(req: ChatRequest):
             "stage": _entry_stage(session),
             "errors": [],
             "gather_meta": session.gather_meta,
+            "asked_extras": session.asked_extras,
             "sources": session.sources,
         }
         graph = build_graph()
@@ -126,6 +127,7 @@ async def chat(req: ChatRequest):
             session.plan = latest.get("plan")
             session.candidates = latest.get("candidates", [])
             session.gather_meta = latest.get("gather_meta", {})
+            session.asked_extras = list(latest.get("asked_extras") or [])
             session.sources = latest.get("sources", [])
             session.stage = latest.get("stage", "done")
             GLOBAL_POIS.update({p.poi_id: p for p in session.candidates})

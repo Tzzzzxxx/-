@@ -26,6 +26,7 @@ class Session:
     gather_meta: dict = field(default_factory=dict)       # adcode/center/weathers
     sources: list = field(default_factory=list)
     stage: str = "new"                                    # new|clarify|done|modify
+    asked_extras: list = field(default_factory=list)      # 已追问过的软性项 key
 
 
 _STORE: dict[str, Session] = {}

@@ -68,6 +68,9 @@ async def run_case(graph, case: dict) -> dict:
         "brief": brief, "candidates": [], "plan": None,
         "memory_hits": [], "stage": "new", "errors": [],
         "gather_meta": {}, "sources": [],
+        # 评测只考察行程质量，软性三项（出发地/大交通/市内交通）视为已问过，
+        # 走兜底值——否则 30 条 case 全部停在追问分支，生成率归零
+        "asked_extras": ["origin", "intercity", "transport"],
     })
     elapsed = time.perf_counter() - t0
 

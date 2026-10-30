@@ -125,6 +125,31 @@ def _mock_extract(user: str) -> dict:
         out["pace"] = "relaxed"
     elif re.search(r"特种兵|紧凑|多玩", user):
         out["pace"] = "packed"
+    # 市内交通（影响排程路线模式与交通费口径）
+    if re.search(r"地铁|公交|公共交通", user):
+        out["transport"] = "transit"
+    elif re.search(r"打车|出租车|包车|开车", user):
+        out["transport"] = "drive"
+    elif re.search(r"步行|走路", user):
+        out["transport"] = "walk"
+    # 大交通：怎么到达目的地城市
+    if re.search(r"高铁|动车|火车", user):
+        out["intercity"] = "rail"
+    elif re.search(r"飞机|航班|飞过去", user):
+        out["intercity"] = "flight"
+    elif re.search(r"自驾|开车过去|自己开车", user):
+        out["intercity"] = "drive"
+    # 大交通花费：用户自己报的数（我们没有票价事实源，绝不替用户估价）
+    m = re.search(
+        r"(?:高铁|动车|火车|飞机|机票|航班|大交通)\s*(?:费|票)?\s*"
+        r"(?:花了?|大约|大概|约|左右)?\s*([一二两三四五六七八九十百千\d]{2,6})\s*(?:块|元)?",
+        user)
+    if m:
+        out["intercity_cost"] = float(_cn2int(m.group(1)))
+    # 出发城市："从广州坐高铁来深圳" / "从西安出发"（出发城市可以就在白名单里）
+    m = re.search(r"从([\u4e00-\u9fa5]{2,6}?)(?:坐|乘|搭|开|自驾)?(?:高铁|动车|火车|飞机|航班)?(?:过|出|来|飞)", user)
+    if m:
+        out["origin"] = m.group(1)
     hits = [t for t in _INTERESTS if t in user]
     if out.get("party", {}).get("children") and "亲子" not in hits:
         hits.append("亲子")  # §6.1 规则4：带娃 → interests 加"亲子"

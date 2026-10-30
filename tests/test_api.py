@@ -79,7 +79,7 @@ class TestSessionAndChat:
         sid = _new_session()
         r = client.post("/api/chat", json={
             "session_id": sid,
-            "message": "西安3天带6岁孩子，预算3000，别太累"})
+            "message": "西安3天带6岁孩子，预算3000，别太累，从郑州坐高铁来，到了打车"})
         assert r.status_code == 200
         assert r.headers["content-type"].startswith("text/event-stream")
         frames = _parse_sse(r.text)
@@ -122,7 +122,8 @@ class TestSessionAndChat:
         """追问回答「成都3天」→ brief 在会话里累积 → 直接出 plan。"""
         sid = _new_session()
         client.post("/api/chat", json={"session_id": sid, "message": "带娃出去玩"})
-        r = client.post("/api/chat", json={"session_id": sid, "message": "成都3天"})
+        r = client.post("/api/chat", json={
+            "session_id": sid, "message": "成都3天，从重庆坐高铁来，到了地铁"})
         plan_evt = next((d for e, d in _parse_sse(r.text) if e == "plan"), None)
         assert plan_evt is not None
         assert plan_evt["plan"]["brief_snapshot"]["city"] == "成都"
@@ -139,7 +140,8 @@ class TestTripEndpoints:
     def _make_plan(self) -> str:
         sid = _new_session()
         r = client.post("/api/chat", json={
-            "session_id": sid, "message": "西安3天带6岁孩子，预算3000"})
+            "session_id": sid,
+            "message": "西安3天带6岁孩子，预算3000，从郑州坐高铁来，到了打车"})
         assert next((e for e, _ in _parse_sse(r.text) if e == "plan"), None)
         return sid
 

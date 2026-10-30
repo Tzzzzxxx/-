@@ -23,6 +23,9 @@ class PlanningBrief(BaseModel):
     pace: Literal["relaxed", "normal", "packed"] | None = None
     interests: list[str] = []            # 自由标签：亲子/摄影/历史/美食/夜景/自然
     transport: Literal["walk", "transit", "drive"] | None = None
+    origin: str | None = None            # 出发城市（大交通起点，展示与叙事用）
+    intercity: Literal["rail", "flight", "drive"] | None = None  # 怎么到达：高铁/飞机/自驾
+    intercity_cost: float | None = None  # 大交通花费（用户口述；没说就不计入预算）
     must_go: list[str] = []
     avoid: list[str] = []
 

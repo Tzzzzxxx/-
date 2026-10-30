@@ -57,7 +57,8 @@ def _safe_brief(raw: dict) -> PlanningBrief:
     from app.models.brief import Party
 
     allowed = {"city", "date_start", "days", "party", "budget",
-               "pace", "interests", "transport", "must_go", "avoid"}
+               "pace", "interests", "transport", "origin", "intercity",
+               "intercity_cost", "must_go", "avoid"}
     data = {k: v for k, v in raw.items() if k in allowed and v is not None}
     if isinstance(data.get("party"), dict):
         data["party"] = Party(**{k: v for k, v in data["party"].items()
@@ -66,6 +67,8 @@ def _safe_brief(raw: dict) -> PlanningBrief:
         data["days"] = max(1, min(7, int(data["days"])))  # 现实区间钳制
     if data.get("budget") is not None:
         data["budget"] = float(data["budget"])
+    if data.get("intercity_cost") is not None:
+        data["intercity_cost"] = float(data["intercity_cost"])
     if data.get("date_start"):
         try:
             data["date_start"] = date.fromisoformat(str(data["date_start"]))
@@ -79,6 +82,12 @@ def route_after_extract(state: dict) -> str:
     坑：返回值必须是节点名字符串，写错会静默走默认分支。"""
     if state["brief"].missing_critical():
         return "ask_missing"
+    # 软性三项（出发地/大交通/市内交通）没说且没问过 → 也追问一轮；
+    # 问过就不再缠（用户回"默认"即走兜底），追问次数记录在 asked_extras
+    asked = set(state.get("asked_extras") or [])
+    for key in ("origin", "intercity", "transport"):
+        if getattr(state["brief"], key) is None and key not in asked:
+            return "ask_missing"
     return "gather_facts"
 
 
@@ -171,10 +180,22 @@ async def patch_plan(state: dict) -> dict:
 
 
 def ask_missing(state: dict) -> dict:
-    """只问一个最高优先级问题，模板生成不调 LLM（§6.3）。"""
-    missing = state["brief"].missing_critical()[0]
-    text = clarify_question(missing, state["brief"])
-    return {"messages": [AIMessage(content=text)], "stage": "clarify"}
+    """critical 一次只问最高优先级的一个；critical 齐了按
+    origin → intercity → transport 的顺序补问软性项（每轮一个，问过不重复）。
+    模板生成不调 LLM（§6.3）。"""
+    brief = state["brief"]
+    asked = list(state.get("asked_extras") or [])
+    missing = brief.missing_critical()
+    if missing:
+        # critical 不记 asked——没答上就该一直追问到答上为止
+        return {"messages": [AIMessage(content=clarify_question(missing[0], brief))],
+                "stage": "clarify"}
+    for key in ("origin", "intercity", "transport"):
+        if getattr(brief, key) is None and key not in asked:
+            asked.append(key)
+            return {"messages": [AIMessage(content=clarify_question(key, brief))],
+                    "stage": "clarify", "asked_extras": asked}
+    return {"stage": "clarify"}  # 路由保证不会走到这（防御性兜底）
 
 
 async def gather_facts(state: dict) -> dict:
@@ -194,6 +215,21 @@ async def gather_facts(state: dict) -> dict:
     adcode, center = geo
     sources.append(SourceRef(tool="amap.geocode", query=brief.city,
                              fetched_at=datetime.now()))
+
+    # 到达点（M4-交通需求）：坐高铁/飞机来的话，第一天的起点是站/机场而不是市中心。
+    # 到达点本身是工具事实（POI 搜索第一名），定位失败降级市中心并明说
+    arrival_loc: tuple[float, float] | None = None
+    if brief.intercity in ("rail", "flight"):
+        kw = "高铁站" if brief.intercity == "rail" else "机场"
+        try:
+            hits = await search_poi(brief.city, [kw], limit=1)
+            if hits:
+                arrival_loc = hits[0].location
+                sources.append(SourceRef(tool="amap.search_poi", query=f"{brief.city} {kw}",
+                                         fetched_at=datetime.now()))
+        except Exception as e:  # noqa: BLE001 — 到达点定位失败不阻塞，降级市中心
+            errors.append(f"到达点（{kw}）定位失败，第一天改从市中心出发")
+            logger.warning("[gather] 到达点定位失败: %s", e)
 
     # interests → 关键词组，并集搜索；无 interests 用默认词
     queries: list[tuple[list[str], str | None]] = []
@@ -236,7 +272,8 @@ async def gather_facts(state: dict) -> dict:
         "candidates": list(pois.values()),
         "stage": "gather",
         "errors": errors,
-        "gather_meta": {"adcode": adcode, "center": center, "weathers": weathers},
+        "gather_meta": {"adcode": adcode, "center": center,
+                        "weathers": weathers, "arrival_loc": arrival_loc},
         "sources": sources,
     }
 
@@ -263,11 +300,14 @@ async def rank_and_plan(state: dict) -> dict:
     for i in range(n_days):
         d = brief.date_start + timedelta(days=i) if brief.date_start else None
         w = weathers.get(d)
+        # 锚点：坐高铁/飞机到达时，第一天从站/机场开始玩，之后回到市中心
+        anchor = (gather.get("arrival_loc") if i == 0 else None) \
+            or gather.get("center")
         # 餐厅不跨天排除（每天的午餐都要用）
         pool = [p for p in candidates
                 if p.poi_id not in used_sight_ids or p.category == "restaurant"]
         res = await schedule_day(pool, brief, weather=w,
-                                 anchor=gather.get("center"),
+                                 anchor=anchor,
                                  params=RankParams.from_settings(),
                                  used_meal_ids=used_meal_ids)
         for b in res.day.blocks:

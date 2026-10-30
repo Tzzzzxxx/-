@@ -259,6 +259,7 @@ class TestGraphEntry:
             "brief": _brief(), "candidates": list(FACTS.values()), "plan": plan,
             "memory_hits": [], "stage": "modify", "errors": [],
             "gather_meta": {}, "sources": [],
+            "asked_extras": ["origin", "intercity", "transport"],
         }))
         new_plan = state["plan"]
         assert new_plan.version == 2

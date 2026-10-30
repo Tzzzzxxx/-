@@ -141,11 +141,16 @@ function renderPlan(payload) {
   const { plan, pois, labels, transport_cost } = payload;
   const prevV = planCol.dataset.version ? Number(planCol.dataset.version) : null;
   planCol.dataset.version = plan.version;
+  const bs = plan.brief_snapshot;
+  const IC_ZH = { rail: "高铁", flight: "飞机", drive: "自驾" };
+  const route = bs.origin ? `${esc(bs.origin)} → ${esc(bs.city)}` : esc(bs.city || "—");
+  const ic = bs.intercity && IC_ZH[bs.intercity] ? ` · ${IC_ZH[bs.intercity]}前往` : "";
+  const icCost = bs.intercity_cost != null ? ` · 大交通 ¥${Number(bs.intercity_cost).toFixed(0)}<span class="na">（你报的价）</span>` : "";
 
   const head = `
     <div class="plan-head">
       <span class="ver ${plan.version > 1 ? "changed" : ""}">v${plan.version}</span>
-      <span class="meta">${esc(plan.brief_snapshot.city || "—")} ·
+      <span class="meta">${route}${ic}${icCost} ·
         ${plan.days.length} 天 · 预计 ${fmtCost(plan.estimated_cost)}<span class="na">（门票+餐饮）</span>
         · 交通约 ${fmtCost(transport_cost)}<span class="na">（估算）</span></span>
       ${plan.version > 1 ? '<span class="meta">（增量修改生成）</span>' : ""}

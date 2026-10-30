@@ -22,6 +22,8 @@ class AgentState(TypedDict):
     memory_hits: list[Any]         # M2 偏好记忆，M1 恒为 []
     stage: Literal["new", "clarify", "gather", "plan", "modify", "done"]
     errors: list[str]              # 降级记录，最终进 warnings
+    asked_extras: list[str]        # 软性项（origin/intercity/transport）已追问过的 key，
+                                   # 问过一次就不缠着——用户回"默认"即走兜底值
     # ---- M1 对设计文档 state 的两处实用扩展（节点间传参用）----
     gather_meta: dict              # {adcode, center, weathers} 采集期中间产物
     sources: list                  # list[SourceRef] 数据来源脚注

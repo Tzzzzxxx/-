@@ -44,6 +44,7 @@ def test_facts_consistency_10_cases():
                 "brief": PlanningBrief(), "candidates": [], "plan": None,
                 "memory_hits": [], "stage": "new", "errors": [],
                 "gather_meta": {}, "sources": [],
+                "asked_extras": ["origin", "intercity", "transport"],
             })
             results.append((q, state))
         return results

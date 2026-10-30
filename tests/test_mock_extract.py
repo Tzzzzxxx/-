@@ -55,3 +55,65 @@ def test_kids_chinese_count():
     out = _mock_extract("带两个小孩去北京")
     assert out["party"]["children"] == 2
     assert "亲子" in out["interests"]
+
+
+# ---- 交通三项（2026-10-30 用户需求：交通方式与出发地要问出来）----
+
+def test_transport_transit():
+    assert _mock_extract("到了以后坐地铁")["transport"] == "transit"
+
+
+def test_transport_drive():
+    assert _mock_extract("到了打车")["transport"] == "drive"
+
+
+def test_transport_walk():
+    assert _mock_extract("全程步行")["transport"] == "walk"
+
+
+def test_intercity_rail():
+    out = _mock_extract("从广州坐高铁来深圳玩3天")
+    assert out["intercity"] == "rail"
+    assert out["origin"] == "广州"
+
+
+def test_intercity_flight():
+    assert _mock_extract("飞机过去西安")["intercity"] == "flight"
+
+
+def test_intercity_drive():
+    assert _mock_extract("自驾去南京")["intercity"] == "drive"
+
+
+def test_origin_depart():
+    assert _mock_extract("从西安出发去成都")["origin"] == "西安"
+
+
+def test_no_transport_when_unmentioned():
+    out = _mock_extract("深圳玩3天")
+    assert "transport" not in out
+    assert "intercity" not in out
+    assert "origin" not in out
+
+
+def test_intercity_cost_when_user_states_price():
+    out = _mock_extract("高铁800到西安")
+    assert out["intercity_cost"] == 800.0
+
+
+def test_intercity_cost_with_spent_word():
+    out = _mock_extract("机票花了1500")
+    assert out["intercity_cost"] == 1500.0
+
+
+def test_intercity_cost_none_without_price():
+    # 只说坐高铁没说钱 → 绝不估价
+    out = _mock_extract("坐高铁去西安")
+    assert "intercity_cost" not in out
+
+
+def test_days_not_parsed_as_intercity_cost():
+    # "高铁来深圳玩3天" 里的 3 是天数不是票价
+    out = _mock_extract("从广州坐高铁来深圳玩3天")
+    assert "intercity_cost" not in out
+    assert out["days"] == 3

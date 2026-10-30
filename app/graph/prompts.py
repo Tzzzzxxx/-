@@ -3,14 +3,19 @@
 
 EXTRACT_BRIEF_SYSTEM = """你是旅行需求抽取器。从用户最近一条消息中抽取以下字段，输出纯 JSON：
 {city, date_start, days, party{adults,children,child_ages}, budget, pace,
- interests[], transport, must_go[], avoid[]}
+ interests[], transport, origin, intercity, intercity_cost, must_go[], avoid[]}
 
 规则：
 1. 只抽取用户明确说出的信息，未提及填 null 或 []
 2. 不要推测日期、不要补默认值、不要根据"下个月"猜具体日期
 3. pace 只能是 relaxed|normal|packed；用户说"别太累"→relaxed
 4. "带娃/带孩子"→children=1 且 interests 加 "亲子"
-5. 只输出 JSON，不要解释"""
+5. transport 只能是 walk|transit|drive："步行/走路"→walk，"地铁/公交"→transit，"打车/开车"→drive
+6. origin 是出发城市（"从广州过来"→广州）；intercity 只能是 rail|flight|drive：
+   "高铁/动车/火车"→rail，"飞机/航班"→flight，"自驾/开车过来"→drive
+7. intercity_cost 是用户明确说出的大交通花费（元）："高铁800"→800；只说了坐高铁
+   但没说多少钱→null，绝对不要按线路估价
+8. 只输出 JSON，不要解释"""
 
 COMPOSE_SYSTEM = """为每个行程点写一句推荐理由，要求：
 1. 每个理由 ≤ 30 字，必须包含一个具体依据（距离/停留时长/适合谁/天气/预算）
@@ -38,6 +43,11 @@ CLARIFY_TEMPLATES = {
     "city": "想去哪个城市？",
     "days": "玩几天？",
     "date_start": "{city} {days}天的话，大概哪几天出发？我按天气和闭馆日排，免得白跑。",
+    # 软性三项：一个轮次问一个；用户回"默认"就跳过，不再重复问
+    "origin": "从哪个城市出发？",
+    "intercity": "怎么到{city}——高铁、飞机还是自驾？这笔大交通费要不要算进预算？"
+                 "要的话说个大概数（比如：高铁800），不算就不用管。",
+    "transport": "到了{city}之后怎么走：步行、地铁公交，还是打车？不细说就按步行排。",
 }
 
 
@@ -45,4 +55,6 @@ def clarify_question(missing: str, brief) -> str:
     if missing == "date_start":
         return CLARIFY_TEMPLATES["date_start"].format(
             city=brief.city or "", days=brief.days or "")
+    if missing in ("intercity", "transport"):
+        return CLARIFY_TEMPLATES[missing].format(city=brief.city or "目的地")
     return CLARIFY_TEMPLATES[missing]
