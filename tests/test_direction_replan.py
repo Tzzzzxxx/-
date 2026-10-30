@@ -82,6 +82,13 @@ def test_number_audit():
     assert not _numbers_in_facts("博物馆海拔3650米", view)
 
 
+def test_structural_numbers_pass_audit():
+    """「第1天」的 1 / 「10个安排」的 10 必须能过审计——2026-10-30 实锤：
+    view 不含结构数字导致 explain 从未走过 LLM，全程模板兜底。"""
+    view = '{"n_days":3,"n_blocks":10,"days":[{"day":1,"n_blocks":2,"blocks":[]}]}'
+    assert _numbers_in_facts("第1天安排了2个地点，3天共10个安排", view)
+
+
 def test_template_intro_lists_day_names():
     """讲解兜底：按天列地点名，只拼事实。"""
     from datetime import date as _d, datetime as _dt

@@ -223,8 +223,10 @@ async def explain(state: dict) -> dict:
                 "stage": "done"}
     facts = {p.poi_id: p for p in state["candidates"]}
     view = _readonly_view(plan, facts)
+    # 把用户原话传给模型——"介绍一下下一个地点"和"整体讲讲"的回答范围完全不同
+    question = state["messages"][-1].content if state["messages"] else "介绍一下这个行程"
     try:
-        raw = await chat_json(EXPLAIN_SYSTEM, view)
+        raw = await chat_json(EXPLAIN_SYSTEM, f"用户问题：{question}\n\n行程JSON：{view}")
         intro = raw.get("intro")
         if not isinstance(intro, str) or not intro.strip():
             raise LLMError("explain 输出为空")
@@ -491,12 +493,19 @@ async def compose(state: dict) -> dict:
 
 
 def _readonly_view(plan: TripPlan, facts: dict[str, Poi]) -> str:
-    """给模型的输入：结构 + 事实字段打包成 JSON。模型看不到'可以改结构'的接口。"""
+    """给模型的输入：结构 + 事实字段打包成 JSON。模型看不到'可以改结构'的接口。
+    day/n_days/n_blocks 是结构性数字——不放进来的话，intro 里一句"第1天"
+    就会被数字审计误杀（2026-10-30 实锤：explain 因此从未走过 LLM）。"""
     import json as _json
 
+    total_blocks = sum(len(d.blocks) for d in plan.days)
     payload = {
+        "n_days": len(plan.days),
+        "n_blocks": total_blocks,
         "days": [
             {
+                "day": i + 1,
+                "n_blocks": len(d.blocks),
                 "date": str(d.date) if d.date else None,
                 "weather": d.weather.day_weather if d.weather else None,
                 "blocks": [
@@ -512,7 +521,7 @@ def _readonly_view(plan: TripPlan, facts: dict[str, Poi]) -> str:
                     for b in d.blocks
                 ],
             }
-            for d in plan.days
+            for i, d in enumerate(plan.days)
         ],
         "budget": plan.brief_snapshot.budget,
         "estimated_cost": plan.estimated_cost,
