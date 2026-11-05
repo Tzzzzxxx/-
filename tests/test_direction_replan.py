@@ -8,9 +8,11 @@ from langchain_core.messages import AIMessage, HumanMessage
 from app.graph.nodes import (
     PlanningBrief,
     _apply_direction_guard,
+    _audit_text,
     _looks_like_question,
     _looks_like_replan,
     _numbers_in_facts,
+    _poi_list_text,
     _slot_pending_answer,
     _template_intro,
 )
@@ -107,3 +109,62 @@ def test_template_intro_lists_day_names():
     )
     intro = _template_intro(plan, {"p1": poi})
     assert "第1天" in intro and "八廓街" in intro
+
+
+# ---------- 2026-11-05：回答质量（逐句审计 + 人话兜底） ----------
+
+def test_audit_normalizes_number_format():
+    """08:30 和 8:30 是同一个事实。原先按字符串比对，格式差异被判成编造，
+    整段介绍被废——这是"介绍变列表"的主因之一。"""
+    view = '{"hours":"周一至周日 08:30-17:30","rating":4.9,"price_avg":60.0}'
+    assert _numbers_in_facts("开放时间8:30-17:30", view)
+    assert _numbers_in_facts("评分4.90，人均60", view)
+    # 真编造的数字仍然拦得住
+    assert not _numbers_in_facts("始建于1903年", view)
+
+
+def test_audit_drops_only_bad_sentence():
+    """逐句裁剪：删掉含不可溯源数字的句子，保留有信息量的介绍句。
+    整段否决会让回答退化成"鼓浪屿（4.9分）；皓月园（4.7分）"这种抄表。"""
+    view = '{"name":"鼓浪屿风景名胜区","rating":4.9}'
+    text = ("鼓浪屿是厦门岛西南侧的一座小岛，岛上不通汽车，适合步行。"
+            "它始建于1903年。评分4.9，适合慢慢逛。")
+    kept, dropped = _audit_text(text, view)
+    assert dropped == 1
+    assert "适合步行" in kept and "评分4.9" in kept
+    assert "1903" not in kept
+
+
+def test_template_intro_is_conversational():
+    """兜底也不该念时间表：要带时段 + 推荐理由，且时间不带秒。"""
+    from datetime import date as _d, datetime as _dt
+    from app.models.facts import Poi
+    from app.models.plan import Block, DayPlan, TripPlan
+
+    poi = Poi(poi_id="p1", name="八廓街", category="district", rating=4.6,
+              location=(91.13, 29.65), raw_typecode="景点",
+              fetched_at=_dt(2026, 11, 1, 9, 0))
+    plan = TripPlan(
+        version=1, brief_snapshot=PlanningBrief(city="拉萨", days=1),
+        days=[DayPlan(date=_d(2026, 11, 1), weather=None,
+                      blocks=[Block(poi_id="p1", start="09:00", end="10:30",
+                                    reason="4.6分，转经道就在旁边")])],
+        alternates=[], sources=[],
+    )
+    intro = _template_intro(plan, {"p1": poi})
+    assert "上午八廓街" in intro and "转经道就在旁边" in intro
+    assert "09:00:00" not in intro
+
+
+def test_poi_list_fallback_has_more_than_score():
+    """search_reply 兜底：除评分外补类型/地址，至少能当决策依据。"""
+    from datetime import datetime as _dt
+    from app.models.facts import Poi
+
+    p = Poi(poi_id="p1", name="鼓浪屿风景名胜区", category="景点", rating=4.9,
+            address="思明区鼓浪屿街道", location=(118.06, 24.44),
+            raw_typecode="风景名胜", fetched_at=_dt(2026, 11, 1, 9, 0))
+    text = _poi_list_text("厦门", [p])
+    assert "鼓浪屿风景名胜区" in text and "4.9分" in text
+    assert "思明区鼓浪屿街道" in text
+    assert "想细讲哪一个" in text

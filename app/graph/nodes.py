@@ -317,44 +317,126 @@ async def explain(state: dict) -> dict:
         intro = raw.get("intro")
         if not isinstance(intro, str) or not intro.strip():
             raise LLMError("explain 输出为空")
-        if not _numbers_in_facts(intro, view):
-            raise LLMError("explain 出现了行程 JSON 里没有的数字，拒绝放行")
+        intro, dropped = _audit_text(intro, view)
+        if dropped:
+            logger.info("[explain] 审计裁掉 %d 句不可溯源数字，保留其余", dropped)
+        if len(intro) < 30:
+            raise LLMError("explain 裁剪后有效内容不足，改走模板")
     except LLMError as e:
         logger.warning("[explain] 降级为模板介绍: %s", e)
         intro = _template_intro(plan, facts, question)
     return {"messages": [AIMessage(content=intro)], "stage": "done"}
 
 
+_NUM_RE = re.compile(r"\d+(?:\.\d+)?")
+
+# 句子边界：中文句号/感叹/问号/分号 + 换行（英文标点防模型混输出）
+_SENT_SPLIT_RE = re.compile(r"(?<=[。！？；!?;\n])")
+
+
+def _num_key(tok: str) -> str:
+    """数字归一化：08 == 8，4.90 == 4.9，00 == 0。
+    2026-11-05 实测：事实里写 08:30，模型写 8:30 就被判"编造"，整段介绍作废——
+    这是格式差异，不是事实差异。"""
+    try:
+        return f"{float(tok):g}"
+    except ValueError:
+        return tok
+
+
+def _num_keys(text: str) -> set[str]:
+    return {_num_key(t) for t in _NUM_RE.findall(text)}
+
+
 def _numbers_in_facts(text: str, view: str) -> bool:
-    """数字审计：intro 里每个数字 token 必须在行程 JSON 里出现过。
+    """数字审计（布尔版）：text 里每个数字都必须能在 view 里找到（归一化后）。
     view 本身就是事实全集（评分/人均/时间/花费都在里面），比逐字段比对更稳。"""
-    allowed = set(_NUM_RE.findall(view))
-    return all(tok in allowed for tok in _NUM_RE.findall(text))
+    return _num_keys(text) <= _num_keys(view)
+
+
+def _audit_text(text: str, view: str) -> tuple[str, int]:
+    """逐句审计：只删掉含"不可溯源数字"的句子，保留其余。
+
+    2026-11-05 实测的问题：原先整段否决，模型每次写好一点就被打回，
+    最终只剩抄字段的列表。介绍类回答的信息量恰恰在非数字句子上
+    （在哪、为什么出名、怎么玩），一个字不合规就全丢太粗暴。
+    返回 (裁剪后的文本, 被删句子数)；裁完太短由调用方决定是否整体兜底。
+    """
+    allowed = _num_keys(view)
+    kept: list[str] = []
+    dropped = 0
+    for sent in _SENT_SPLIT_RE.split(text):
+        if not sent.strip():
+            continue
+        if _num_keys(sent) <= allowed:
+            kept.append(sent)
+        else:
+            dropped += 1
+    return "".join(kept).strip(), dropped
+
+
+def _hm(t) -> str:
+    """time → HH:MM（strftime 顺手去掉秒：原先 f"{b.start}" 会输出 09:00:00）。"""
+    return t.strftime("%H:%M")
+
+
+def _slot(hour: int) -> str:
+    if hour < 8:
+        return "早上"
+    if hour < 12:
+        return "上午"
+    if hour < 14:
+        return "中午"
+    if hour < 18:
+        return "下午"
+    return "晚上"
 
 
 def _template_intro(plan: TripPlan, facts: dict[str, Poi], question: str = "") -> str:
-    """讲解兜底：只拼事实字段，天然过审计。2026-10-30 实测：用户点名问某地
-    （"详细介绍下鼓浪屿"），全程逐天概述就是答非所问——只讲被点名的地点。"""
-    targets = {p.name for p in facts.values()
-               if _mentions(p.name, question)} if question else set()
+    """讲解兜底：只拼事实字段 + 已审计过的 reason，天然过审计。
+
+    2026-11-05 实测：兜底文案长成"第1天 09:00-11:00 A（4.7分）；第1天
+    11:48-12:48 B"，等于把行程卡念一遍——用户要的是"这是什么、为什么
+    这么排"。改成按天 + 时段 + 推荐理由的口语概述；点名某地时只讲那个点。
+    """
+    named = [p for p in facts.values()
+             if question and _mentions(p.name, question)]
+    if named:
+        lines = []
+        for p in named:
+            hit = None
+            for i, d in enumerate(plan.days, 1):
+                for b in d.blocks:
+                    if b.poi_id == p.poi_id:
+                        hit = (i, b)
+            if hit is None:
+                lines.append(f"{p.name}不在这次的行程里。")
+                continue
+            i, b = hit
+            score = f"评分{p.rating}分" if p.rating is not None else ""
+            why = f"选它的理由是：{b.reason}" if b.reason else ""
+            lines.append(f"{p.name}排在第{i}天 {_hm(b.start)}-{_hm(b.end)}"
+                         f"（{_slot(b.start.hour)}），{score}。{why}")
+        return (f"{'；'.join(lines)}。营业时间、人均和位置看右侧行程卡。"
+                "想要更细的来历和玩法，我可以现查一下。")
+
     lines = []
     for i, d in enumerate(plan.days, 1):
+        items = []
         for b in d.blocks:
             p = facts.get(b.poi_id)
             if p is None:
                 continue
-            if targets and p.name not in targets:
-                continue
-            lines.append(f"第{i}天 {b.start}-{b.end} {p.name}"
-                         + (f"（{p.rating}分）" if p.rating is not None else ""))
-    if not lines:
-        for i, d in enumerate(plan.days, 1):
-            names = "、".join(facts[b.poi_id].name for b in d.blocks
-                              if b.poi_id in facts)
-            if names:
-                lines.append(f"第{i}天：{names}")
+            bit = f"{_slot(b.start.hour)}{p.name}"
+            if p.rating is not None:
+                bit += f"（{p.rating}分）"
+            if b.reason:
+                bit += f"，{b.reason}"
+            items.append(bit)
+        if items:
+            lines.append(f"第{i}天：{'；'.join(items)}")
     body = "；".join(lines) if lines else "暂无可介绍的安排"
-    return f"{body}。每个地点的推荐理由和营业信息看右侧行程卡。"
+    return f"{body}。完整时段和营业信息看右侧行程卡。"
 
 
 # 问题里出现这些词不代表在点名某个地点
@@ -415,23 +497,40 @@ async def search_reply(state: dict) -> dict:
          "hours": p.open_hours}
         for p in ranked], "query": question}, ensure_ascii=False)
 
-    # 4) LLM 组稿 + 数字审计：intro 里的数字必须来自搜索结果
+    # 4) LLM 组稿 + 逐句审计：只有含"搜不到的数字"的句子被删，其余保留
     try:
         raw = await chat_json(SEARCH_REPLY_SYSTEM, f"用户问题：{question}\n\n搜索结果：{view}")
         intro = raw.get("intro")
         if not isinstance(intro, str) or not intro.strip():
             raise LLMError("search_reply 输出为空")
-        if not _numbers_in_facts(intro, view):
-            raise LLMError("intro 出现了搜索结果里没有的数字，拒绝放行")
+        intro, dropped = _audit_text(intro, view)
+        if dropped:
+            logger.info("[search_reply] 审计裁掉 %d 句不可溯源数字，保留其余", dropped)
+        if len(intro) < 30:
+            raise LLMError("search_reply 裁剪后有效内容不足，改走事实列表")
     except LLMError as e:
         logger.warning("[search_reply] 降级为事实列表: %s", e)
-        lines = []
-        for p in ranked[:5]:
-            score = f"{p.rating}分" if p.rating else "暂无评分"
-            price = f"，人均¥{p.price_avg:.0f}" if p.price_avg else ""
-            lines.append(f"{p.name}（{score}{price}）")
-        intro = f"在{city}查到这些（按评分排序）：{'；'.join(lines)}。"
+        intro = _poi_list_text(city, ranked)
     return {"messages": [AIMessage(content=intro)], "stage": "done"}
+
+
+def _poi_list_text(city: str, pois: list[Poi], limit: int = 5) -> str:
+    """search_reply 兜底：比"（4.9分）"多给类型/地址/营业时间，至少能当决策依据。
+    仍然是纯事实拼装，零编造。"""
+    lines = []
+    for p in pois[:limit]:
+        bits = [p.category or "地点"]
+        if p.rating is not None:
+            bits.append(f"{p.rating}分")
+        if p.price_avg:
+            bits.append(f"人均¥{p.price_avg:.0f}")
+        if p.address:
+            bits.append(p.address)
+        lines.append(f"{p.name}（{'·'.join(bits)}）")
+    if not lines:
+        return f"{city}没查到相关结果，换个说法试试。"
+    return (f"在{city}查到这些（按评分排序）：{'；'.join(lines)}。"
+            "想细讲哪一个，说名字我再查。")
 
 
 async def patch_plan(state: dict) -> dict:
@@ -705,9 +804,6 @@ def _readonly_view(plan: TripPlan, facts: dict[str, Poi]) -> str:
         "interests": plan.brief_snapshot.interests,
     }
     return _json.dumps(payload, ensure_ascii=False)
-
-
-_NUM_RE = re.compile(r"\d+(?:\.\d+)?")
 
 
 def _sanitize_reasons(raw: dict, facts: dict[str, Poi]) -> dict[str, str]:
