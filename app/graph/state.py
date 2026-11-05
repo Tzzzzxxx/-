@@ -27,6 +27,8 @@ class AgentState(TypedDict):
     replan: bool                   # patch_plan 检测到"重新规划"意图 → 条件边回 extract_brief
     explain: bool                  # patch_plan 检测到"讲解/介绍"类问题 → 条件边进 explain 节点
     intent: str                    # classify_intent 产出：modify|ask|new_trip|chitchat
+    resolved_question: str         # 指代消解后的问题（下游讲解/查询节点统一读它）
+    resolved_reference: str | None # 消解出的先行词实体；非空说明这句是代词指代
     # ---- M1 对设计文档 state 的两处实用扩展（节点间传参用）----
     gather_meta: dict              # {adcode, center, weathers} 采集期中间产物
     sources: list                  # list[SourceRef] 数据来源脚注

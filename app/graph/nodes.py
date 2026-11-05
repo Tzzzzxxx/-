@@ -235,12 +235,74 @@ _PLANNING_HINT_RE = re.compile(
 # 问的是行程结构本身（第几天/概览/为什么这么排）→ 仍走 explain
 _ITIN_RE = re.compile(r"行程|计划|安排|第.{1,3}天|概览|天数")
 
+# ---- 指代消解（2026-11-05 实测）----
+# 用户问过"计划内的第三个地点"后接着说"他有多少年历史了"。这句话里没有地点名，
+# 而 classify_intent / explain / search_reply 三个节点都只读 messages[-1]，
+# 于是同时失去先行词：分类器只能瞎猜，讲解员不知道讲谁，最致命的是 search_reply
+# 抽不出关键词 → 回落成 ["景点"] + brief.city → 查回评分最高的鼓浪屿，
+# 再被数字审计"合法地"背出来（审计保证"说的都对"，保证不了"说的是对的东西"）。
+# 解法是确定性消解：先行词只能来自事实层已采到的地名，不花 LLM 调用。
+_PRONOUN_RE = re.compile(r"他|她|它")
+_DEICTIC_RE = re.compile(r"这个|那个|这里|那里|这儿|那儿|上面说的|刚才")
+# 有了明确的先行词之后，还要判断"这句话在问什么"——问资料类就直接现查
+_FACT_SEEK_RE = re.compile(
+    r"多少年|几年|历史|建于|哪一年|什么时候建|门票|票价|多少钱"
+    r"|多大|多高|多长|几点|营业时间|开放时间|地址|在哪")
+
+
+def _needs_reference_resolution(text: str, names: list[str],
+                                city: str | None) -> bool:
+    """这句话是不是"只有代词、没有先行词"。三个排除条件都是为了不误伤：
+    已经点名（说了地点全名/简称）、已经说了城市、问的是行程结构（"这个行程"）。"""
+    if not text:
+        return False
+    if not (_PRONOUN_RE.search(text) or _DEICTIC_RE.search(text)):
+        return False
+    if any(n and _mentions(n, text) for n in names):
+        return False
+    if city and city in text:
+        return False
+    if _ITIN_RE.search(text):
+        return False
+    return True
+
+
+def _focus_entity(messages: list, facts: dict) -> str | None:
+    """取最近一条 AI 消息里的注意力焦点：第一个出现的地点名。
+    只看最近一条——上一条没提具体地点（比如在问"玩几天"）就说明焦点不明，
+    继续往前翻会翻出早已过期的主题。"""
+    for m in reversed(messages[:-1]):
+        if getattr(m, "type", "") != "ai":
+            continue
+        content = m.content or ""
+        hit = min(((content.find(p.name), p.name) for p in facts.values()
+                   if p.name and p.name in content), default=None)
+        return hit[1] if hit else None
+    return None
+
+
+def resolve_reference(state: dict) -> dict:
+    """把"他/这个/刚才那个"补上先行词，写回 resolved_question。
+    不改 messages（用户原话必须原样留档），只给下游节点一个自包含的问题版本。"""
+    text = state["messages"][-1].content if state["messages"] else ""
+    facts = {p.poi_id: p for p in state.get("candidates") or []}
+    city = getattr(state.get("brief"), "city", None)
+    if not facts or not _needs_reference_resolution(
+            text, [p.name for p in facts.values()], city):
+        return {"resolved_question": text, "resolved_reference": None}
+    focus = _focus_entity(state["messages"], facts)
+    if not focus:
+        return {"resolved_question": text, "resolved_reference": None}
+    return {"resolved_question": f"{text}（指：{focus}）",
+            "resolved_reference": focus}
+
 
 async def classify_intent(state: dict) -> dict:
     """入口统一意图分类：modify / ask / new_trip / chitchat。
     LLM 分类失败或 mock 模式拿不到结果 → 确定性启发式兜底，
     绝不让分类层挂掉时丢消息。产出供 route_after_classify 分流。"""
-    text = state["messages"][-1].content if state["messages"] else ""
+    text = (state.get("resolved_question")
+            or (state["messages"][-1].content if state["messages"] else ""))
     has_plan = state.get("plan") is not None
 
     if _GREETING_RE.fullmatch(text.strip()) or _IDENTITY_RE.search(text):
@@ -249,6 +311,10 @@ async def classify_intent(state: dict) -> dict:
     # 规划需求（带天数/预算）和行程结构问题不拦，交给 LLM 分类。
     if (_SEARCH_ASK_RE.search(text) and not _PLANNING_HINT_RE.search(text)
             and not _ITIN_RE.search(text)):
+        return {"intent": "search_ask"}
+    # 代词被消解出实体 + 在问资料（历史/门票/几点开门）→ 现查。
+    # 只对"发生过消解"的消息生效，普通消息一条都不受影响（零回归面）。
+    if state.get("resolved_reference") and _FACT_SEEK_RE.search(text):
         return {"intent": "search_ask"}
     try:
         raw = await chat_json(INTENT_CLASSIFY_SYSTEM,
@@ -335,7 +401,9 @@ async def explain(state: dict) -> dict:
     facts = {p.poi_id: p for p in state["candidates"]}
     view = _readonly_view(plan, facts)
     # 把用户原话传给模型——"介绍一下下一个地点"和"整体讲讲"的回答范围完全不同
-    question = state["messages"][-1].content if state["messages"] else "介绍一下这个行程"
+    question = (state.get("resolved_question")
+                or (state["messages"][-1].content if state["messages"]
+                    else "介绍一下这个行程"))
     try:
         raw = await chat_json(EXPLAIN_SYSTEM, f"用户问题：{question}\n\n行程JSON：{view}")
         intro = raw.get("intro")
@@ -485,7 +553,8 @@ async def search_reply(state: dict) -> dict:
     ——行程外信息。纪律与 explain 一致：高德现查事实 → LLM 只准用搜索结果组稿
     → 数字审计，编数字即降级为事实列表。2026-10-30 实测：这类消息此前被分进
     ask，explain 只能讲行程内的点，用户要查计划外的就答偏。"""
-    question = state["messages"][-1].content if state["messages"] else ""
+    question = state.get("resolved_question") or (
+        state["messages"][-1].content if state["messages"] else "")
 
     # 1) 抽查询：城市 + 高德关键词（一次 LLM 调用）
     try:

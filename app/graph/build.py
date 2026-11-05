@@ -19,6 +19,7 @@ from app.graph.nodes import (
     rank_and_plan,
     recall_memory,
     remember,
+    resolve_reference,
     route_after_classify,
     route_after_extract,
     route_after_patch,
@@ -29,8 +30,8 @@ from app.graph.state import AgentState
 
 def route_entry(state: dict) -> str:
     """入口分流：正在回答追问（brief 有内容但缺项）→ 直接抽取，
-    分类器不该打断 slot filling；brief 完全为空或有完整需求 → 先意图分类
-    （'你好'这类消息不该被当成需求抽取）。"""
+    分类器不该打断 slot filling；brief 完全为空或有完整需求 → 先消解指代
+    再意图分类（'你好'这类消息不该被当成需求抽取）。"""
     if state.get("stage") == "clarify":
         return "extract_brief"
     brief = state.get("brief")
@@ -43,11 +44,12 @@ def route_entry(state: dict) -> str:
         if any(getattr(brief, k) is None and k not in asked
                for k in ("origin", "intercity", "transport")):
             return "extract_brief"
-    return "classify_intent"
+    return "resolve_reference"
 
 
 def build_graph():
     g = StateGraph(AgentState)
+    g.add_node("resolve_reference", resolve_reference)
     g.add_node("classify_intent", classify_intent)
     g.add_node("chitchat_reply", chitchat_reply)
     g.add_node("extract_brief", extract_brief)
@@ -64,8 +66,10 @@ def build_graph():
     # 条件入口映射表显式写全——route 返回的字符串只能是这几处，写错立即暴露
     g.add_conditional_edges(
         START, route_entry,
-        {"classify_intent": "classify_intent", "extract_brief": "extract_brief"},
+        {"resolve_reference": "resolve_reference", "extract_brief": "extract_brief"},
     )
+    # 消解是分类的前置：本身不分支，永远往下走
+    g.add_edge("resolve_reference", "classify_intent")
     g.add_conditional_edges(
         "classify_intent", route_after_classify,
         {"chitchat_reply": "chitchat_reply", "explain": "explain",
