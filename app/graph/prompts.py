@@ -105,23 +105,6 @@ move（把某点调到另一天）/ reorder（调顺序）/ budget_down（改预
 5. 不是修改行程的话，op 填 null
 6. 只输出 JSON，不要解释"""
 
-# 追问不调 LLM，用模板 + 槽位，避免措辞随机（§6.3）
-CLARIFY_TEMPLATES = {
-    "city": "想去哪个城市？",
-    "days": "玩几天？",
-    "date_start": "{city} {days}天的话，大概哪几天出发？我按天气和闭馆日排，免得白跑。",
-    # 软性三项：一个轮次问一个；用户回"默认"就跳过，不再重复问
-    "origin": "从哪个城市出发？",
-    "intercity": "怎么到{city}——高铁、飞机还是自驾？这笔大交通费要不要算进预算？"
-                 "要的话说个大概数（比如：高铁800），不算就不用管。",
-    "transport": "到了{city}之后怎么走：步行、地铁公交，还是打车？不细说就按步行排。",
-}
-
-
-def clarify_question(missing: str, brief) -> str:
-    if missing == "date_start":
-        return CLARIFY_TEMPLATES["date_start"].format(
-            city=brief.city or "", days=brief.days or "")
-    if missing in ("intercity", "transport"):
-        return CLARIFY_TEMPLATES[missing].format(city=brief.city or "目的地")
-    return CLARIFY_TEMPLATES[missing]
+# 追问模板（2026-11-05 起改为合并追问：ask_missing 现场拼 1-2 句，
+# 一次问完"城市/天数/哪天出发/从哪走"，交通再问一轮。旧的逐项模板已删，
+# 免得改了链路忘了这里还有一份不可达的文案）

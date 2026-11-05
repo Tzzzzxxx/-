@@ -16,7 +16,7 @@ from app.config import settings
 from app.graph.prompts import (EXTRACT_BRIEF_SYSTEM, COMPOSE_SYSTEM,
                                EXPLAIN_SYSTEM, INTENT_CLASSIFY_SYSTEM,
                                CHITCHAT_SYSTEM, SEARCH_QUERY_SYSTEM,
-                               SEARCH_REPLY_SYSTEM, clarify_question)
+                               SEARCH_REPLY_SYSTEM)
 from app.llm import LLMError, chat_json
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, SourceRef
@@ -77,6 +77,12 @@ def _apply_direction_guard(patch: PlanningBrief, user_text: str) -> None:
         patch.city = None
 
 
+_DATE_PHRASE_RE = re.compile(
+    r"下周|下个?星期|这周|这个?星期|周[一二三四五六日天]|星期[一二三四五六日天]"
+    r"|明天|后天|大后天|\d{1,2}月\d{1,2}[日号]|\d{1,2}[日号]"
+    r"|国庆|五一|寒假|暑假|周末")
+
+
 def _slot_pending_answer(patch: PlanningBrief, user_text: str,
                          messages: list) -> str | None:
     """追问上下文槽位：用户在回答"从哪个城市出发？"时，简短的城市名答案
@@ -87,9 +93,24 @@ def _slot_pending_answer(patch: PlanningBrief, user_text: str,
         if getattr(m, "type", "") == "ai":
             last_ai = m.content or ""
             break
-    if "从哪个城市出发" in last_ai and patch.city is not None:
-        # 用户在答出发地问题：抽出来的"城市"其实全是出发地
-        patch.origin = patch.origin or patch.city
+    if ("从哪个城市" in last_ai or "哪天出发" in last_ai) \
+            and _DATE_PHRASE_RE.search(user_text) and "出发" not in user_text:
+        # "下周三"是在报日期，不是在报出发地——2026-11-05 实测链 A：
+        # 问"从哪个城市"、答"下周三"，模型把它抽成城市再搬成 origin，
+        # 后面整条链错位（从没问过日期，出发地还变成了"下周三"）。
+        if patch.city and _DATE_PHRASE_RE.search(patch.city):
+            patch.city = None
+        if patch.origin and _DATE_PHRASE_RE.search(patch.origin):
+            patch.origin = None
+    # 只对"光秃秃一个城市名"做搬运（"深圳"答"从哪个城市走"）。合并追问后
+    # 同一个问句里既有"想去哪个城市"又有"从哪个城市走"，用户答"成都3天…"
+    # 时不能再把目的地搬成出发地——2026-11-05 全量测试抓到的回归。
+    only_place = (patch.city is not None and patch.days is None
+                  and patch.date_start is None and patch.origin is None
+                  and patch.intercity is None and patch.transport is None
+                  and len(user_text.strip()) <= 8)
+    if "从哪个城市" in last_ai and only_place:
+        patch.origin = patch.city
         patch.city = None
     if "怎么到" in last_ai and patch.intercity:
         # 用户在答大交通问题时顺带问票价——我们没有票价事实源，诚实告知
@@ -140,6 +161,9 @@ def route_after_extract(state: dict) -> str:
     # 软性三项（出发地/大交通/市内交通）没说且没问过 → 也追问一轮；
     # 问过就不再缠（用户回"默认"即走兜底），追问次数记录在 asked_extras
     asked = set(state.get("asked_extras") or [])
+    # 日期不阻塞（天气链路支持 weather=None）：只在已经要追问时顺带问一次，
+    # 不因为它多开一轮。2026-11-05：链 A 的"下周三"没入口，是因为它压根
+    # 不在追问链上——现在合并进第 1 组问句里。
     for key in ("origin", "intercity", "transport"):
         if getattr(state["brief"], key) is None and key not in asked:
             return "ask_missing"
@@ -587,21 +611,47 @@ async def patch_plan(state: dict) -> dict:
 
 
 def ask_missing(state: dict) -> dict:
-    """critical 一次只问最高优先级的一个；critical 齐了按
-    origin → intercity → transport 的顺序补问软性项（每轮一个，问过不重复）。
-    模板生成不调 LLM（§6.3）。"""
+    """追问：把还缺的槽位**合并成 1-2 句问完**，不再一轮一个。
+
+    2026-11-05 用户实测链 A：`我想去厦门玩 → 3天 → 下周三 → 高铁500` 被拆成
+    四轮，而且 date_start 根本不在追问链上（模板写了但不可达），用户答的
+    "下周三"被当成出发城市，后面全错位。
+
+    现在分两组：
+      第 1 组（行程本身）：城市 / 天数 / 哪天出发 / 从哪走
+      第 2 组（怎么去）：大交通 + 预算是否含、到了之后怎么走
+    critical（城市/天数）不记 asked——没答上就一直问；日期/出发地问过就过。
+    """
     brief = state["brief"]
     asked = list(state.get("asked_extras") or [])
     missing = brief.missing_critical()
-    if missing:
-        # critical 不记 asked——没答上就该一直追问到答上为止
-        return {"messages": [AIMessage(content=clarify_question(missing[0], brief))],
-                "stage": "clarify"}
-    for key in ("origin", "intercity", "transport"):
-        if getattr(brief, key) is None and key not in asked:
-            asked.append(key)
-            return {"messages": [AIMessage(content=clarify_question(key, brief))],
-                    "stage": "clarify", "asked_extras": asked}
+
+    parts: list[str] = []
+    if "city" in missing:
+        parts.append("想去哪个城市")
+    if "days" in missing:
+        parts.append("玩几天")
+    if brief.date_start is None and "date_start" not in asked:
+        parts.append("哪天出发")
+        asked.append("date_start")
+    if brief.origin is None and "origin" not in asked:
+        parts.append("从哪个城市走")
+        asked.append("origin")
+    if parts:
+        return {"messages": [AIMessage(content="、".join(parts) + "？")],
+                "stage": "clarify", "asked_extras": asked}
+
+    move: list[str] = []
+    if brief.intercity is None and "intercity" not in asked:
+        move.append(f"到{brief.city or '目的地'}坐高铁、飞机还是自驾"
+                    "（大交通费要不要算进预算，要就说个大概数）")
+        asked.append("intercity")
+    if brief.transport is None and "transport" not in asked:
+        move.append("到了之后步行、地铁还是打车")
+        asked.append("transport")
+    if move:
+        return {"messages": [AIMessage(content="？".join(move) + "？")],
+                "stage": "clarify", "asked_extras": asked}
     return {"stage": "clarify"}  # 路由保证不会走到这（防御性兜底）
 
 

@@ -1,6 +1,11 @@
-# 软性三项追问链路（2026-10-30 用户需求：交通方式/出发地通过询问获得）：
-# origin → intercity → transport 逐项追问，问过一次不重复，答"默认"走兜底。
-# critical（city/days）永远优先，且不记 asked——没答上就一直问。
+# 追问链（2026-10-30 需求：交通方式/出发地通过询问获得；2026-11-05 改为合并追问）：
+# 第 1 组一次问完「城市 / 天数 / 哪天出发 / 从哪走」，第 2 组问「大交通 + 市内交通」。
+# 问过一次不重复（记在 asked_extras），critical（city/days）没答上就一直问。
+#
+# 为什么改：用户实测链 A「我想去厦门玩 → 3天 → 下周三 → 高铁500」被拆成四轮，
+# 而且 date_start 不可达（模板写了但路由不触发），用户答的"下周三"被当成出发城市。
+from datetime import date
+
 from app.graph.nodes import ask_missing, route_after_extract
 from app.models.brief import PlanningBrief
 
@@ -20,51 +25,56 @@ def test_extras_missing_routes_to_ask():
     assert route_after_extract(_state(b)) == "ask_missing"
 
 
-def test_extras_all_asked_routes_to_gather():
-    b = PlanningBrief(city="西安", days=3)
-    asked = ["origin", "intercity", "transport"]
-    assert route_after_extract(_state(b, asked)) == "gather_facts"
-
-
-def test_extras_answered_routes_to_gather():
+def test_date_alone_does_not_block():
+    """日期是可选项：其他都齐了就不该为它多开一轮（天气链路支持 None）。"""
     b = PlanningBrief(city="西安", days=3, origin="郑州",
                       intercity="rail", transport="drive")
     assert route_after_extract(_state(b)) == "gather_facts"
 
 
-def test_partial_extras_ask_next_item():
-    b = PlanningBrief(city="西安", days=3, origin="郑州")
-    assert route_after_extract(_state(b)) == "ask_missing"
+def test_extras_all_asked_routes_to_gather():
+    b = PlanningBrief(city="西安", days=3)
+    asked = ["date_start", "origin", "intercity", "transport"]
+    assert route_after_extract(_state(b, asked)) == "gather_facts"
 
 
-# ---- 追问节点 ----
+def test_extras_answered_routes_to_gather():
+    b = PlanningBrief(city="西安", days=3, date_start=date(2026, 11, 10),
+                      origin="郑州", intercity="rail", transport="drive")
+    assert route_after_extract(_state(b)) == "gather_facts"
 
-def test_critical_asked_first_and_not_marked():
+
+# ---- 追问节点：第 1 组 ----
+
+def test_trip_group_asked_in_one_message():
+    """城市/日期/出发地合并成一句，不再一轮一个。"""
     out = ask_missing(_state(PlanningBrief(days=3)))
-    assert "哪个城市" in out["messages"][0].content
-    assert "asked_extras" not in out  # critical 不记 asked
+    text = out["messages"][0].content
+    assert "哪个城市" in text
+    assert "哪天出发" in text and "从哪个城市走" in text
+    assert out["asked_extras"] == ["date_start", "origin"]
 
 
-def test_extras_order_origin_first():
-    out = ask_missing(_state(PlanningBrief(city="西安", days=3)))
-    assert "从哪个城市出发" in out["messages"][0].content
-    assert out["asked_extras"] == ["origin"]
+def test_critical_not_marked_as_asked():
+    """城市/天数没答上就该一直问，不能记进 asked_extras。"""
+    out = ask_missing(_state(PlanningBrief()))
+    assert "city" not in out["asked_extras"]
+    assert "days" not in out["asked_extras"]
 
 
-def test_extras_skips_already_asked():
+# ---- 追问节点：第 2 组 ----
+
+def test_transport_group_after_trip_group():
     b = PlanningBrief(city="西安", days=3)
-    out = ask_missing(_state(b, ["origin"]))
-    assert "高铁" in out["messages"][0].content  # 第二问：intercity
-    assert out["asked_extras"] == ["origin", "intercity"]
+    out = ask_missing(_state(b, ["date_start", "origin"]))
+    text = out["messages"][0].content
+    assert "高铁" in text and "打车" in text and "西安" in text
+    assert out["asked_extras"] == ["date_start", "origin",
+                                   "intercity", "transport"]
 
 
-def test_extras_all_asked_silent_fallback():
+def test_all_asked_silent_fallback():
     b = PlanningBrief(city="西安", days=3)
-    out = ask_missing(_state(b, ["origin", "intercity", "transport"]))
+    out = ask_missing(_state(b, ["date_start", "origin",
+                                 "intercity", "transport"]))
     assert not out.get("messages")  # 不再出问题，路由放行去 gather
-
-
-def test_transport_question_mentions_city():
-    b = PlanningBrief(city="西安", days=3)
-    out = ask_missing(_state(b, ["origin", "intercity"]))
-    assert "西安" in out["messages"][0].content

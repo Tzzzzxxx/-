@@ -49,6 +49,23 @@ def test_pending_origin_question_slots_to_origin():
     assert patch.city is None
 
 
+def test_date_answer_not_slotted_as_origin():
+    """问「从哪个城市走」，答「下周三」——日期不能填成出发地。
+    2026-11-05 实测链 A：这条错位导致整条追问链往下全错（从没问过日期，
+    出发地却变成了"下周三"）。"""
+    msgs = [HumanMessage(content="我想去厦门玩"),
+            AIMessage(content="玩几天、哪天出发、从哪个城市走？"),
+            HumanMessage(content="下周三")]
+    patch = _patch(city="下周三")          # 模型把日期误抽成城市
+    patch.origin = "下周三"
+    _slot_pending_answer(patch, "下周三", msgs)
+    assert patch.city is None and patch.origin is None
+    # 目的地不会被搬成出发地（厦门是 brief 里已有的，patch 里没有）
+    patch2 = _patch()
+    _slot_pending_answer(patch2, "下周三", msgs)
+    assert patch2.origin is None and patch2.city is None
+
+
 def test_price_lookup_gets_honest_answer():
     """答大交通问题时问"帮我查多少钱"→ 返回诚实告知文案（没有票价数据源）。"""
     msgs = [AIMessage(content="怎么到拉萨——高铁、飞机还是自驾？"),
