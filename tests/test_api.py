@@ -200,9 +200,16 @@ class TestTripEndpoints:
 def test_index_served():
     r = client.get("/")
     assert r.status_code == 200
-    assert "TRIP AGENT" in r.text
+    assert "Trip Agent" in r.text
+    assert "style.css" in r.text      # 2026-11-06 前端重做：样式拆成独立文件
 
 def test_appjs_served():
     r = client.get("/app.js")
     assert r.status_code == 200
     assert "loadAndRenderTrip" in r.text
+
+def test_stylecss_served():
+    """样式拆成独立文件后必须同源可达，否则线上是一片裸 HTML。"""
+    r = client.get("/style.css")
+    assert r.status_code == 200
+    assert "--brand" in r.text

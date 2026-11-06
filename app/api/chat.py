@@ -119,6 +119,11 @@ async def chat(req: ChatRequest):
                             "plan": plan.model_dump(mode="json"),
                             "transport_cost": plan_transport_cost(plan),
                         })
+                if node == "search_reply":
+                    # 现查现答的地点图：前端挂在回答气泡下，纯展示
+                    photos = out.get("poi_photos") or []
+                    if photos:
+                        yield _sse("photos", {"items": photos})
                 # 节点附带的 AI 文本（追问 / 修改确认 / 报错）→ delta
                 for msg in out.get("messages", []):
                     if getattr(msg, "content", None):

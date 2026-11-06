@@ -42,6 +42,40 @@ def _infer_indoor(type_str: str) -> bool | None:
     return None
 
 
+def _thumb(url: str, width: int = 600) -> str:
+    """高德图片 URL 按域名分两类，体积差 35 倍（2026-11-06 实测）：
+
+    - store.is.autonavi.com：不加参数就是 ~23KB，加 ?type=pic 反而涨到 156KB → 原样返回
+    - aos-comment.amap.com：原图 ~822KB，但阿里 OSS 支持 resize 参数 → w_400 压到 94KB
+      文件名里的 _1500_200_ 不能改（改了 404），只能走 query 参数。
+    """
+    if "aos-comment.amap.com" in url:
+        sep = "&" if "?" in url else "?"
+        return f"{url}{sep}x-oss-process=image/resize,w_{width}"
+    return url
+
+
+def _first_photo(raw: dict) -> str | None:
+    """取第一张图。photos 结构不稳（有时缺失/有时空数组/元素无 url），
+    任何异常都返回 None —— 没图是正常状态，前端用色块兜底。
+
+    坑：高德有一半图是 http:// 协议（实测 8/25），页面一旦上 https 就是混合内容，
+    浏览器直接拦掉。CDN 本身支持 https，所以这里统一升级协议。
+    """
+    photos = raw.get("photos")
+    if not isinstance(photos, list) or not photos:
+        return None
+    first = photos[0]
+    if not isinstance(first, dict):
+        return None
+    url = first.get("url")
+    if not isinstance(url, str) or not url.startswith("http"):
+        return None
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
+    return _thumb(url)
+
+
 def _to_poi(raw: dict) -> "Poi":  # noqa: F821 —— 延迟导入避免循环，见模块底部
     from app.models.facts import Poi
 
@@ -57,6 +91,7 @@ def _to_poi(raw: dict) -> "Poi":  # noqa: F821 —— 延迟导入避免循环�
         price_avg=biz.get("cost"),           # 人均（元），景区常缺 → None
         open_hours=biz.get("opentime_week") or biz.get("opentime_today"),
         address=raw.get("address") or "",
+        photo_url=_first_photo(raw),
         tel=biz.get("tel") or None,
         indoor=_infer_indoor(type_str),
         source="amap.place.text",

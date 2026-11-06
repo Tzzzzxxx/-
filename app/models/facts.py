@@ -17,6 +17,7 @@ class Poi(BaseModel):
     price_avg: float | None = None # 人均（元）；景区常为 None
     open_hours: str | None = None  # 原样字符串，解析失败也不丢
     address: str = ""
+    photo_url: str | None = None   # 高德 photos[0].url，已按域名做缩略图优化（见 amap._thumb）
     tel: str | None = None
     indoor: bool | None = None     # True/False/None(未知)
     source: str = "amap.place.text"

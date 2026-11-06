@@ -604,7 +604,11 @@ async def search_reply(state: dict) -> dict:
     except LLMError as e:
         logger.warning("[search_reply] 降级为事实列表: %s", e)
         intro = _poi_list_text(city, ranked)
-    return {"messages": [AIMessage(content=intro)], "stage": "done"}
+    # 带出本轮查到的地点图：前端在回答气泡下挂图片条，纯展示，不动文案
+    photos = [{"id": p.poi_id, "name": p.name, "url": p.photo_url}
+              for p in ranked if p.photo_url]
+    return {"messages": [AIMessage(content=intro)], "stage": "done",
+            "poi_photos": photos}
 
 
 def _poi_list_text(city: str, pois: list[Poi], limit: int = 5) -> str:

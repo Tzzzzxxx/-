@@ -4,130 +4,54 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Trip Agent · 对话式行程规划</title>
-<style>
-  /* 工业风：深底、等宽数字、细边框、高对比 */
-  :root {
-    --bg: #0f1419; --panel: #161d24; --panel2: #1c2530;
-    --border: #2a3642; --text: #d7e0e8; --dim: #7d8b99;
-    --accent: #35b8a5; --accent2: #e8a33d; --danger: #e05d5d;
-    --warn: #d9a83c; --mono: "JetBrains Mono", Consolas, monospace;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: var(--bg); color: var(--text);
-    font: 14px/1.6 "PingFang SC", "Microsoft YaHei", sans-serif;
-    height: 100vh; display: flex; flex-direction: column; overflow: hidden;
-  }
-  header {
-    padding: 10px 18px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: baseline; gap: 12px; flex: none;
-  }
-  header h1 { font-size: 15px; letter-spacing: 1px; color: var(--accent); }
-  header .sub { color: var(--dim); font-size: 12px; }
-  main { flex: 1; display: grid; grid-template-columns: 380px 1fr; min-height: 0; }
-
-  /* ---- 左：对话 ---- */
-  #chat-col { border-right: 1px solid var(--border); display: flex; flex-direction: column; min-height: 0; }
-  #chat-log { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 92%; padding: 8px 12px; border-radius: 8px; white-space: pre-wrap; }
-  .msg.user { align-self: flex-end; background: var(--accent); color: #06231f; font-weight: 500; }
-  .msg.bot  { align-self: flex-start; background: var(--panel2); border: 1px solid var(--border); }
-  .msg.warn { align-self: flex-start; background: transparent; border: 1px dashed var(--warn); color: var(--warn); font-size: 12.5px; }
-  .progress { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 6px; }
-  .chip {
-    font-family: var(--mono); font-size: 11px; padding: 2px 8px;
-    border: 1px solid var(--border); border-radius: 3px; color: var(--dim);
-  }
-  .chip.on { color: var(--accent); border-color: var(--accent); }
-  .chip.spin { color: var(--accent2); border-color: var(--accent2); animation: blink 1s infinite; }
-  @keyframes blink { 50% { opacity: .35; } }
-  #chat-form { flex: none; display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--border); }
-  #chat-input {
-    flex: 1; background: var(--panel2); color: var(--text);
-    border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; outline: none;
-  }
-  #chat-input:focus { border-color: var(--accent); }
-  #chat-form button {
-    background: var(--accent); color: #06231f; border: 0; border-radius: 6px;
-    padding: 8px 16px; font-weight: 600; cursor: pointer;
-  }
-  #chat-form button:disabled { opacity: .4; cursor: wait; }
-
-  /* ---- 右：行程 ---- */
-  #plan-col { overflow-y: auto; padding: 18px 22px; }
-  .placeholder { color: var(--dim); text-align: center; margin-top: 18vh; font-size: 13px; }
-  .plan-head {
-    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
-    padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 14px;
-  }
-  .ver {
-    font-family: var(--mono); background: var(--accent); color: #06231f;
-    padding: 2px 10px; border-radius: 4px; font-weight: 700;
-  }
-  .ver.changed { background: var(--accent2); }
-  .meta { color: var(--dim); font-size: 12.5px; }
-  .day { margin-bottom: 22px; }
-  .day-head {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
-    font-family: var(--mono); font-size: 13px; color: var(--accent);
-  }
-  .weather { color: var(--dim); font-size: 12px; }
-  .weather.rainy { color: var(--accent2); }
-  .card {
-    background: var(--panel); border: 1px solid var(--border); border-left: 3px solid var(--accent);
-    border-radius: 6px; padding: 10px 14px; margin-bottom: 6px;
-  }
-  .card.meal { border-left-color: var(--dim); }
-  .card .row1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .card .time { font-family: var(--mono); color: var(--dim); font-size: 12px; flex: none; }
-  .card .name { font-weight: 600; font-size: 14.5px; }
-  .card .cat { font-size: 11px; color: var(--dim); border: 1px solid var(--border); padding: 0 6px; border-radius: 3px; }
-  .label { font-size: 11px; padding: 1px 7px; border-radius: 3px; }
-  .label.l-res { background: #3d2f14; color: var(--accent2); }
-  .label.l-rain { background: #14303d; color: #58b7d8; }
-  .label.l-night { background: #221a3d; color: #a88fe8; }
-  .card .reason { color: var(--dim); font-size: 12.5px; margin-top: 3px; }
-  .card .facts { font-family: var(--mono); font-size: 11.5px; color: var(--dim); margin-top: 4px; }
-  .card .facts .na { color: #5a6873; }
-  .card .ops { margin-top: 6px; }
-  .card .ops button {
-    background: transparent; border: 1px solid var(--danger); color: var(--danger);
-    font-size: 11.5px; padding: 2px 10px; border-radius: 4px; cursor: pointer;
-  }
-  .card .ops button:hover { background: var(--danger); color: #fff; }
-  .leg {
-    font-family: var(--mono); font-size: 11.5px; color: var(--dim);
-    margin: 2px 0 6px 14px;
-  }
-  .leg .na { color: #5a6873; }
-  .day-warn { border: 1px dashed var(--warn); color: var(--warn); font-size: 12px; padding: 6px 10px; border-radius: 6px; margin: 8px 0; }
-  .alt-block { margin-top: 18px; }
-  .alt-block h3 { font-size: 13px; color: var(--dim); margin-bottom: 8px; }
-  .alt { font-size: 12.5px; color: var(--dim); padding: 4px 0; border-bottom: 1px solid var(--border); }
-  .alt b { color: var(--text); font-weight: 500; }
-  .src { margin-top: 16px; font-family: var(--mono); font-size: 11px; color: #5a6873; }
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>TRIP AGENT</h1>
-  <span class="sub">对话式行程规划 · 事实全部来自高德，LLM 只写理由</span>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="mark"></span>
+    <b>Trip Agent</b>
+    <span class="tag">行程规划</span>
+  </div>
+  <div class="topbar-meta" id="top-meta"></div>
 </header>
-<main>
-  <section id="chat-col">
-    <div id="chat-log"></div>
-    <form id="chat-form">
-      <input id="chat-input" autocomplete="off"
-             placeholder="例：西安3天带6岁孩子，预算3000，别太累">
-      <button id="send-btn" type="submit">发送</button>
+
+<main class="layout">
+  <section class="pane chat-pane">
+    <div class="chat-scroll" id="chat-log"></div>
+    <form class="composer" id="chat-form">
+      <div class="composer-box">
+        <textarea id="chat-input" rows="1" placeholder="说一句你的旅行需求，比如「西安3天带6岁孩子，预算3000」"></textarea>
+        <button id="send-btn" class="send" type="submit" aria-label="发送">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+               stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </button>
+      </div>
+      <p class="composer-hint">事实全部来自高德，模型只负责措辞</p>
     </form>
   </section>
-  <section id="plan-col">
-    <div class="placeholder">说一句旅行需求，行程会出现在这里。<br>生成后可以点卡片上的「去掉这个」，或直接在左边说"第二天去掉××"。</div>
+
+  <section class="pane board-pane" id="board-pane">
+    <div class="board-empty" id="board-empty">
+      <div class="empty-art">
+        <span class="ea ea1"></span><span class="ea ea2"></span><span class="ea ea3"></span>
+      </div>
+      <p class="empty-title">行程会出现在这里</p>
+      <p class="empty-sub">生成后可以点卡片上的「去掉」，<br>也可以直接在左边说「第二天去掉××」。</p>
+    </div>
   </section>
 </main>
+
+<div class="lightbox" id="lightbox" hidden>
+  <img id="lightbox-img" alt="">
+</div>
+
 <script>
-  // 无构建链 + 防浏览器缓存（TASKS M3-2 点名的坑）：每次加载都取最新 js
+  // 无构建链 + 防缓存：每次加载取最新 js/css
+  document.write('<link rel="stylesheet" href="style.css?v=' + Date.now() + '">');
   document.write('<script src="app.js?v=' + Date.now() + '"><\/script>');
 </script>
 </body>
