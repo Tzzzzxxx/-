@@ -11,6 +11,7 @@ import re
 import datetime as dt
 from dataclasses import dataclass, field
 
+from app.ablate import enabled as _ablate
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, Weather
 
@@ -116,7 +117,7 @@ def _hard_filter_reason(
                 return f"营业时间({poi.open_hours})与计划时段不重叠"
 
     # 规则5：单人票价超日均预算（累计预算的动态控制在排程器做，这里是静态拦截）
-    if brief.budget is not None and poi.price_avg is not None:
+    if not _ablate("budget_filter") and brief.budget is not None and poi.price_avg is not None:
         days = brief.days if brief.days and brief.days > 0 else 1
         if poi.price_avg > brief.budget / days:
             return f"人均{poi.price_avg:.0f}元超出日均预算{brief.budget / days:.0f}元"

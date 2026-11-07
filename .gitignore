@@ -13,3 +13,6 @@ data/*.db
 # IDE
 .vscode/
 .idea/
+
+# 运行时日志（评测/服务临时输出）
+*.log

@@ -11,6 +11,8 @@ import datetime as dt
 from dataclasses import dataclass
 from typing import Awaitable, Callable
 
+from app.ablate import enabled as _ablate
+
 from app.config import settings
 from app.models.brief import PlanningBrief
 from app.models.facts import Poi, Weather
@@ -56,7 +58,7 @@ def _fit_open_hours(open_hours: str | None, earliest_start: int,
     有确证营业区间时，块必须整体落在某个区间内（允许推迟开始=等待开门）；
     放不进任何区间 → None（调用方换下一个候选）。
     无营业时间/解析失败 = unverified → 不拦（§12 宁可将就，不可错杀）。"""
-    if not open_hours:
+    if not open_hours or _ablate("open_hours"):
         return earliest_start
     pairs = re.findall(r"(\d{1,2}:\d{2})\s*[-–~至到]\s*(\d{1,2}:\d{2})", open_hours)
     intervals = []
