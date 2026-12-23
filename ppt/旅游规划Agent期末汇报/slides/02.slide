@@ -1,0 +1,59 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>目录</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>本次汇报的六个部分</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>01</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>研究背景与核心问题</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>旅行规划信息碎片化；LLM 直接写行程会编造时间、价格与开放信息</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>02</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>系统架构</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>FastAPI + LangGraph 三层结构；模型只做理解与措辞，事实全部来自高德工具</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>03</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>关键设计</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>PlanningBrief 约束输出、Block 只存 poi_id、结构化增量修改</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>04</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>实验与发现</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>固定日期、注入天气让结果可复现；逐层关掉规则，看每层挡下什么</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>05</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>困难与解决</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>追问被跳过、目的地被覆盖、改一处乱一片、费用对不上——真实返工与修法</Text>
+            </Box>
+        </Box>
+        <Box style={{ width: 590, height: 168, flexDirection: 'row', alignItems: 'center', gap: 14, padding: '0 18px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12 }}>
+            <Text style={{ fontSize: 42, fontWeight: 'bold', color: '#3D7BD9', width: 56 }}>06</Text>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>讨论、分工与结论</Text>
+                <Text style={{ fontSize: 16, color: '#4A5568', lineHeight: 1.45 }}>收益与局限、两人分工与占比、AI 使用声明</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>02 / 15</Text>
+    </Box>
+</Slide>

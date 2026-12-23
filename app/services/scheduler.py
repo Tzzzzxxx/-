@@ -77,6 +77,12 @@ def _fit_open_hours(open_hours: str | None, earliest_start: int,
     return None
 
 
+def _warn(warnings: list[str], msg: str) -> None:
+    """同一句降级文案只记一次（午/晚餐各自失败时别刷屏）。"""
+    if msg not in warnings:
+        warnings.append(msg)
+
+
 def _dist_km(a: tuple[float, float], b: tuple[float, float]) -> float:
     """球面距离粗算（km），只用于同组候选比较远近，不用于展示。"""
     import math
@@ -91,7 +97,11 @@ def _dist_km(a: tuple[float, float], b: tuple[float, float]) -> float:
 class ScheduleResult:
     day: DayPlan
     alternates: list[tuple[Poi, str]]      # 硬过滤落选项（排序器透传）
-    estimated_cost: float | None           # 已排 POI 的 price_avg 求和，缺则 None
+    estimated_cost: float | None           # 一个成人的合计（门票+餐饮），缺则 None
+    ticket_cost: float | None = None       # 其中门票部分（人均）：景区 price_avg
+    meal_cost: float | None = None         # 其中餐饮部分（人均）：餐厅 price_avg
+    # 展示不要直接用 estimated_cost——它是"一个人"的钱。
+    # 整单费用走 services/budget.estimate()（乘人数 + 预算比对）。
 
 
 async def _amap_route(origin, dest, mode) -> TravelLeg:
@@ -173,7 +183,7 @@ async def schedule_day(
             dinner_attempted = True
         label = "午餐" if kind == "lunch" else "晚餐"
         if cursor + MEAL_MIN > end_min:
-            warnings.append(f"行程过紧，未能安排{label}")
+            _warn(warnings, f"行程过紧，未能安排{label}")
             return
         # 选餐：分数前 5 里挑离当前位置最近的（不是死守第一名——
         # 名气店可能在 10km 外，走过去晚饭就赶不上了）；
@@ -187,24 +197,24 @@ async def schedule_day(
         else:
             cand = meals[0] if meals else None
         if cand is None:
-            warnings.append("候选中无合适餐厅，未安排用餐")
+            _warn(warnings, "候选中无合适餐厅，未安排用餐")
             return
         leg, travel = await leg_between(prev, cand)
-        # 亲子上限对全天移动生效（含去餐厅的路）：超了宁可省一餐并明说
-        if _is_kid_trip(brief) and travel_total + travel > KID_TRAVEL_CAP_MIN:
-            warnings.append(f"为控制儿童移动量，未安排{label}")
-            return
+        # 2026-12-21：移动上限只用来砍景点，不再砍正餐。真机（2 大 1 小、打车）：
+        # 到 15:00 累计移动正好 60min 封顶，晚饭被「为控制儿童移动量」跳过，
+        # 结果一天只剩午饭。少排一个景点叫控制移动量，不吃晚饭不叫。
+        # travel_total 照常累加，后续景点仍会因超上限被挡掉。
         used_meal_ids.add(cand.poi_id)
         start = cursor + travel
         # 营业时间约束：确证区间放不下一顿 60 分钟的饭 → 放弃并明说
         fitted = _fit_open_hours(cand.open_hours, start, MEAL_MIN)
         if fitted is None:
-            warnings.append(f"{label}餐厅营业时间放不下，未安排用餐")
+            _warn(warnings, f"{label}餐厅营业时间放不下，未安排用餐")
             return
         start = fitted
         end = start + MEAL_MIN
         if end > end_min:  # 极端情况：插餐都超收工 → 放弃
-            warnings.append(f"行程过紧，未能安排{label}")
+            _warn(warnings, f"行程过紧，未能安排{label}")
             return
         blocks.append(Block(
             start=_to_time(start), end=_to_time(end),
@@ -257,20 +267,37 @@ async def schedule_day(
             await try_meal("dinner")
         await try_sight(poi)
 
-    # 收尾：一天结束时若到了饭点还没吃上且没尝试过 → 补一次
-    if not had_lunch and cursor >= LUNCH_TRIGGER_MIN:
+    # 收尾：
+    # 景点列排完 / 触到景点数上限（亲子 3 个）时常常下午三四点就收工，cursor
+    # 到不了 DINNER_TRIGGER_MIN(16:30)，循环里根本不会尝试晚餐——真机：第 1 天
+    # 4 个 block 到 15:00 结束，用户说「晚上换个餐厅」系统回「没有安排餐厅」。
+    # 景点打完烊不等于一天打完烊：没吃上的正餐按最早饭点补排。
+    if not had_lunch:
+        cursor = max(cursor, LUNCH_TRIGGER_MIN)
         await try_meal("lunch")
-    if not had_dinner and cursor >= DINNER_TRIGGER_MIN:
+    if not had_dinner:
+        cursor = max(cursor, DINNER_TRIGGER_MIN)
         await try_meal("dinner")
 
-    costs = [
-        p.price_avg for p in pois
-        if p.poi_id in {b.poi_id for b in blocks} and p.price_avg is not None
-    ]
-    estimated_cost = sum(costs) if costs else None
+    # 费用按类目分开累加：景区 price_avg 是门票、餐厅 price_avg 是人餐费，
+    # 两者的"单位"不同，混成一个数就没法解释，也没法乘人数（2026-11-15）。
+    # 这里给的是**一个成人**的合计，乘人数在 services/budget.estimate 里做——
+    # 排程器不知道几个人出行，也不该知道。
+    by_id = {p.poi_id: p for p in pois}
+    placed = [by_id[i] for i in {b.poi_id for b in blocks} if i in by_id]
+    ticket_prices = [p.price_avg for p in placed
+                     if p.category != "restaurant" and p.price_avg is not None]
+    meal_prices = [p.price_avg for p in placed
+                   if p.category == "restaurant" and p.price_avg is not None]
+    ticket_cost = sum(ticket_prices) if ticket_prices else None
+    meal_cost = sum(meal_prices) if meal_prices else None
+    known = [v for v in (ticket_cost, meal_cost) if v is not None]
+    estimated_cost = sum(known) if known else None
 
     day = DayPlan(date=None, weather=weather, blocks=blocks, warnings=warnings)
-    return ScheduleResult(day=day, alternates=alternates, estimated_cost=estimated_cost)
+    return ScheduleResult(day=day, alternates=alternates,
+                          estimated_cost=estimated_cost,
+                          ticket_cost=ticket_cost, meal_cost=meal_cost)
 
 
 def _is_kid_trip(brief: PlanningBrief) -> bool:

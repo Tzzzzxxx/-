@@ -1,0 +1,48 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>01 研究背景</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>LLM 会编造行程里的每一个数字</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'row', gap: 24 }}>
+        <Box style={{ width: 716, flexDirection: 'column', gap: 12 }}>
+            <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.7 }}>
+                自由行规划要在有限时间内同时权衡景点兴趣、营业时间、门票预算、天气与餐饮，信息分散在多个平台。把需求一句话丢给大模型直接写行程看似省事，但模型只能凭参数记忆“猜”数字：营业时间、门票价格、两地距离都可能编造，而且错了也无从检测。
+            </Text>
+            <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.7 }}>
+                本项目的出发点是：让 LLM 只做它擅长的事——理解用户意图、写出自然的推荐理由；把选景、排程、预算与时间这些“事实”交给高德开放平台与可解释的规则引擎。所有行程数字都来自工具返回并写入共享事实表，大模型没有渠道生成它们。
+            </Text>
+            <Box style={{ background: '#E8EFF8', borderLeft: '5px solid #0E3F8C', borderRadius: 6, padding: '16px 20px', marginTop: 6 }}>
+                <Text style={{ fontSize: 22, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.5 }}>
+                    核心问题：能否让 LLM 做规划，却从架构上无法编造任何一个数字？
+                </Text>
+            </Box>
+            <Text style={{ fontSize: 13, color: '#8B97A8', lineHeight: 1.4 }}>
+                方法参考：ReAct（Yao et al., ICLR 2023）· Toolformer（Schick et al., 2023）· LangGraph 文档
+            </Text>
+        </Box>
+
+        <Box style={{ width: 460, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ height: 158, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '18px 22px', flexDirection: 'column', gap: 8 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#D9534F' }}>① 数字幻觉</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.55 }}>闭馆时间、门票、地址由模型记忆生成，写得通顺却无法核验</Text>
+            </Box>
+            <Box style={{ height: 158, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '18px 22px', flexDirection: 'column', gap: 8 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#D9534F' }}>② 改一处，全篇重写</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.55 }}>换掉一个景点只能重新生成，其余合理安排也可能被动改变</Text>
+            </Box>
+            <Box style={{ height: 158, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '18px 22px', flexDirection: 'column', gap: 8 }}>
+                <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#D9534F' }}>③ 效果不可验证</Text>
+                <Text style={{ fontSize: 18, color: '#4A5568', lineHeight: 1.55 }}>没有事实表、没有指标、没有对照组，只能靠演示几条对话</Text>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>03 / 15</Text>
+    </Box>
+</Slide>

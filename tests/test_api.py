@@ -119,11 +119,16 @@ class TestSessionAndChat:
         assert get_session(sid).stage == "clarify"
 
     def test_multi_turn_brief_accumulates(self):
-        """追问回答「成都3天」→ brief 在会话里累积 → 直接出 plan。"""
+        """追问回答「成都3天」→ brief 在会话里累积 → 直接出 plan。
+
+        第二轮必须把人数/预算也给到：2026-11-15 起这两项是必问项，
+        只说城市天数会继续停在追问（它们决定费用口径）。
+        """
         sid = _new_session()
         client.post("/api/chat", json={"session_id": sid, "message": "带娃出去玩"})
         r = client.post("/api/chat", json={
-            "session_id": sid, "message": "成都3天，从重庆坐高铁来，到了地铁"})
+            "session_id": sid,
+            "message": "成都3天，预算2000，从重庆坐高铁来，到了地铁"})
         plan_evt = next((d for e, d in _parse_sse(r.text) if e == "plan"), None)
         assert plan_evt is not None
         assert plan_evt["plan"]["brief_snapshot"]["city"] == "成都"
@@ -157,6 +162,10 @@ class TestTripEndpoints:
         poi = next(iter(body["pois"].values()))
         assert {"poi_id", "name", "rating", "location"} <= set(poi)
         assert isinstance(body["labels"], dict)
+        # 住宿也展开：前端按 lodging_poi_id 回查名字和价格，漏了就只能显示一串 id
+        lids = {d["lodging_poi_id"] for d in body["plan"]["days"]
+                if d["lodging_poi_id"]}
+        assert lids <= set(body["pois"])
 
     def test_structured_patch_version_bump(self):
         """按钮式修改：POST patch remove → version+1，行程里少一个点。"""
@@ -183,10 +192,175 @@ class TestTripEndpoints:
                         json={"op": "remove", "day": 1, "poi_name": "不存在的景点"})
         assert r.status_code == 422
 
+    def test_lodging_price_manual_updates_budget(self):
+        """C 兜底：手填某晚房价 → 住宿进总价；清除 → 回到无房价口径。"""
+        from datetime import datetime
+
+        from app.models.facts import Poi
+        from app.services.lodging import rooms_of
+        from app.store.sessions import get_session
+
+        sid = self._make_plan()
+        s = get_session(sid)
+        plan = s.plan
+        assert plan is not None and plan.cost is not None
+        # 统一成"除了最后一晚，每晚都住 hotel-x 且无房价"（测试池没有真实酒店）
+        nights = len(plan.days) - 1
+        for i, d in enumerate(plan.days):
+            d.lodging_poi_id = "hotel-x" if i < nights else None
+        hotel = Poi(poi_id="hotel-x", name="测试酒店", category="other",
+                    raw_typecode="100000", location=(108.94, 34.34),
+                    fetched_at=datetime.now())
+        s.gather_meta = {**s.gather_meta, "lodgings": {"hotel-x": hotel}}
+        base_total = plan.cost.total or 0
+        rooms = rooms_of(plan.brief_snapshot.party)
+        expect = 350 * nights * rooms
+
+        r = client.post(f"/api/trip/{sid}/lodging-price",
+                        json={"day": 1, "price": 350})
+        assert r.status_code == 200
+        body = r.json()
+        cost = body["plan"]["cost"]
+        assert body["pois"]["hotel-x"]["price_avg"] == 350
+        assert body["pois"]["hotel-x"]["price_source"] == "user"
+        assert cost["lodging"] == expect
+        assert cost["total"] == round(base_total + expect, 2)
+        assert not any(x.startswith("住宿") for x in cost["excluded"])
+
+        # 清除手填 → 住宿回到 None，缺口重新出现在 excluded
+        r2 = client.post(f"/api/trip/{sid}/lodging-price",
+                         json={"day": 1, "price": None})
+        assert r2.status_code == 200
+        cost2 = r2.json()["plan"]["cost"]
+        assert cost2["lodging"] is None
+        assert cost2["total"] == base_total
+        assert any(x.startswith("住宿") for x in cost2["excluded"])
+
+    def test_lodging_price_estimate_updates_budget(self):
+        """参考价估算：source=estimate → 按城市档位取中位价进总价，标 estimate。"""
+        from datetime import datetime
+
+        from app.models.facts import Poi
+        from app.services.lodging import rooms_of
+        from app.store.sessions import get_session
+
+        sid = self._make_plan()
+        s = get_session(sid)
+        plan = s.plan
+        nights = len(plan.days) - 1
+        for i, d in enumerate(plan.days):
+            d.lodging_poi_id = "hotel-x" if i < nights else None
+        hotel = Poi(poi_id="hotel-x", name="测试酒店", category="other",
+                    raw_typecode="100000", location=(108.94, 34.34),
+                    fetched_at=datetime.now())
+        s.gather_meta = {**s.gather_meta, "lodgings": {"hotel-x": hotel}}
+        base_total = plan.cost.total or 0
+        rooms = rooms_of(plan.brief_snapshot.party)
+
+        # 西安 = 新一线；无档位 → 舒适型中位价 380
+        r = client.post(f"/api/trip/{sid}/lodging-price",
+                        json={"day": 1, "source": "estimate"})
+        assert r.status_code == 200
+        body = r.json()
+        cost = body["plan"]["cost"]
+        assert body["pois"]["hotel-x"]["price_avg"] == 380
+        assert body["pois"]["hotel-x"]["price_source"] == "estimate"
+        expect = 380 * nights * rooms
+        assert cost["lodging"] == expect
+        assert cost["total"] == round(base_total + expect, 2)
+        assert not any(x.startswith("住宿") for x in cost["excluded"])
+
+        # 手填覆盖估算
+        r2 = client.post(f"/api/trip/{sid}/lodging-price",
+                         json={"day": 1, "price": 300})
+        assert r2.status_code == 200
+        b2 = r2.json()
+        assert b2["pois"]["hotel-x"]["price_source"] == "user"
+        assert b2["plan"]["cost"]["lodging"] == 300 * nights * rooms
+
+        # 清除 → 回到待核实
+        r3 = client.post(f"/api/trip/{sid}/lodging-price",
+                         json={"day": 1, "price": None})
+        assert r3.status_code == 200
+        cost3 = r3.json()["plan"]["cost"]
+        assert cost3["lodging"] is None
+        assert cost3["total"] == base_total
+
+    def test_intercity_price_endpoint_updates_budget(self):
+        """和住宿同款口径：用户填报大交通票价 → 计入总价；清除 → 恢复缺口。"""
+        sid = self._make_plan()
+        base = client.get(f"/api/trip/{sid}").json()["plan"]["cost"]
+        assert base["intercity"] is None
+        assert any("大交通" in x for x in base["excluded"])
+        r = client.post(f"/api/trip/{sid}/intercity-price", json={"price": 1200})
+        assert r.status_code == 200
+        body = r.json()
+        c = body["plan"]["cost"]
+        assert c["intercity"] == 1200
+        assert c["total"] == round((base["total"] or 0) + 1200, 2)
+        assert not any(x.startswith("大交通") for x in c["excluded"])
+        assert body["plan"]["brief_snapshot"]["intercity_cost"] == 1200
+        # 清除 → 回到"大交通（未报价格）"
+        r2 = client.post(f"/api/trip/{sid}/intercity-price", json={"price": None})
+        c2 = r2.json()["plan"]["cost"]
+        assert c2["intercity"] is None and c2["total"] == base["total"]
+        assert "大交通（未报价格）" in c2["excluded"]
+        # 非正数拒绝
+        assert client.post(f"/api/trip/{sid}/intercity-price",
+                           json={"price": -5}).status_code == 422
+
+    def test_chat_reported_intercity_price_goes_into_budget(self):
+        """对话里报"高铁票1200"：不重排行程，只更新预算口径并回话。"""
+        sid = self._make_plan()
+        base = client.get(f"/api/trip/{sid}").json()["plan"]["cost"]["total"]
+        r = client.post("/api/chat", json={"session_id": sid, "message": "高铁票1200"})
+        frames = _parse_sse(r.text)
+        plan_evt = next(d for e, d in frames if e == "plan")
+        c = plan_evt["plan"]["cost"]
+        assert c["intercity"] == 1200
+        assert c["total"] == round((base or 0) + 1200, 2)
+        assert plan_evt["plan"]["version"] == 1   # 只改预算口径，不重排
+        delta = "".join(d["text"] for e, d in frames if e == "delta")
+        assert "1200" in delta
+
+    def test_lodging_price_validation(self):
+        from datetime import datetime
+
+        from app.models.facts import Poi
+        from app.store.sessions import get_session
+
+        sid = self._make_plan()
+        s = get_session(sid)
+        # 清掉所有住宿安排 → 第 1 天没有住宿可填 → 422
+        for d in s.plan.days:
+            d.lodging_poi_id = None
+        assert client.post(f"/api/trip/{sid}/lodging-price",
+                           json={"day": 1, "price": 300}).status_code == 422
+
+        s.plan.days[0].lodging_poi_id = "hotel-x"
+        hotel = Poi(poi_id="hotel-x", name="测试酒店", category="other",
+                    raw_typecode="100000", location=(108.94, 34.34),
+                    fetched_at=datetime.now())
+        s.gather_meta = {**s.gather_meta, "lodgings": {"hotel-x": hotel}}
+        # 天数越界 / 非正房价 / 离谱房价
+        assert client.post(f"/api/trip/{sid}/lodging-price",
+                           json={"day": 9, "price": 300}).status_code == 422
+        assert client.post(f"/api/trip/{sid}/lodging-price",
+                           json={"day": 1, "price": 0}).status_code == 422
+        assert client.post(f"/api/trip/{sid}/lodging-price",
+                           json={"day": 1, "price": -1}).status_code == 422
+        assert client.post(f"/api/trip/{sid}/lodging-price",
+                           json={"day": 1, "price": 999999}).status_code == 422
+        # 未知会话 → 404
+        assert client.post("/api/trip/nope/lodging-price",
+                           json={"day": 1, "price": 300}).status_code == 404
+
     def test_poi_detail(self):
         sid = self._make_plan()
         trip = client.get(f"/api/trip/{sid}").json()
-        pid = next(iter(trip["pois"]))
+        # 明确取一个已排入行程的 POI：pois 里现在还有酒店，
+        # next(iter(...)) 取到哪个不确定，测试不该靠字典顺序
+        pid = trip["plan"]["days"][0]["blocks"][0]["poi_id"]
         r = client.get(f"/api/poi/{pid}")
         assert r.status_code == 200
         assert r.json()["poi_id"] == pid

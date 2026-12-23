@@ -159,3 +159,69 @@ async def test_search_reply_queries_with_resolved_question(monkeypatch):
     })
     assert "孙厝步行街" in seen["query"]
     assert out["messages"][0].content
+
+
+# ---------- 增量修改后的焦点（2026-12-21 实测：换了餐厅后问“这个餐厅”） ----------
+
+def _one_block_plan(poi_id: str):
+    from app.models.plan import Block, DayPlan, TripPlan
+    return TripPlan(version=2, brief_snapshot=PlanningBrief(city="西安", days=1),
+                    days=[DayPlan(date=None, weather=None, blocks=[
+                        Block(start=__import__("datetime").time(17, 0),
+                              end=__import__("datetime").time(18, 0),
+                              poi_id=poi_id, travel_from_prev=None, reason="")])])
+
+
+def test_last_focus_beats_old_name_in_patch_summary():
+    """刚把餐厅换成新店，问“这个餐厅有什么招牌菜”→ 必须指新店，
+    不能指 AI 确认文案里排在前面的旧店名。"""
+    old, new = _poi("伊品羊清真餐厅"), _poi("鼓楼清真餐厅")
+    msgs = [
+        HumanMessage(content="第一天晚上换个餐厅"),
+        AIMessage(content="已修改，现在是 v2。第1天 17:00：伊品羊清真餐厅 → 鼓楼清真餐厅。其余天没动。"),
+        HumanMessage(content="这个餐厅有什么招牌菜"),
+    ]
+    st = _state(msgs, [old, new])
+    st["plan"] = _one_block_plan(new.poi_id)
+    st["last_focus"] = new.poi_id
+    out = resolve_reference(st)
+    assert out["resolved_reference"] == "鼓楼清真餐厅"
+    assert "鼓楼清真餐厅" in out["resolved_question"]
+    assert "伊品羊清真餐厅" not in out["resolved_question"]
+
+
+def test_last_focus_ignored_after_it_leaves_the_plan():
+    """last_focus 只在它还留在当前行程里时生效——重新规划/再换走后不能瞎指。"""
+    old, new = _poi("伊品羊清真餐厅"), _poi("鼓楼清真餐厅")
+    msgs = [
+        AIMessage(content="已修改，现在是 v2。第1天 17:00：伊品羊清真餐厅 → 鼓楼清真餐厅。其余天没动。"),
+        HumanMessage(content="这个餐厅有什么招牌菜"),
+    ]
+    st = _state(msgs, [old, new])
+    st["plan"] = _one_block_plan(old.poi_id)   # 新店已不在当前行程
+    st["last_focus"] = new.poi_id
+    out = resolve_reference(st)
+    assert out["resolved_reference"] == "伊品羊清真餐厅"   # 退回扫文案的旧逻辑
+
+
+def test_patched_focus_points_to_replacement_poi():
+    """patch 成功后写入的新焦点 = 换来的那个新点。"""
+    from app.graph.nodes import _patched_focus
+    a, b = _poi("伊品羊清真餐厅"), _poi("鼓楼清真餐厅")
+    assert _patched_focus(_one_block_plan(a.poi_id), _one_block_plan(b.poi_id)) == b.poi_id
+
+
+@pytest.mark.anyio
+async def test_resolved_dish_question_goes_ask_explain(monkeypatch):
+    """“这个餐厅有什么招牌菜”消解成功后直接走 explain（ask），不再让分类器猜。"""
+    async def boom(system, user):
+        raise AssertionError("消解出餐厅且问的是菜品/评价，不该再调 LLM 分类")
+
+    monkeypatch.setattr(nodes, "chat_json", boom)
+    out = await classify_intent({
+        "messages": [HumanMessage(content="这个餐厅有什么招牌菜")],
+        "brief": PlanningBrief(city="西安", days=1),
+        "resolved_question": "这个餐厅有什么招牌菜（指：鼓楼清真餐厅）",
+        "resolved_reference": "鼓楼清真餐厅",
+    })
+    assert out["intent"] == "ask"

@@ -1,0 +1,96 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>02 系统架构</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>三层结构：LLM 只出现两次，事实全部来自工具</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'column', gap: 10 }}>
+        <Box style={{ height: 74, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, flexDirection: 'row', alignItems: 'center', padding: '0 20px', gap: 18 }}>
+            <Box style={{ padding: '6px 12px', background: '#0E3F8C', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>接入层</Text>
+            </Box>
+            <Text style={{ fontSize: 19, color: '#1A2230' }}>web/ 双栏界面（原生 HTML + JS，左对话右行程）</Text>
+            <Text style={{ fontSize: 19, color: '#3D7BD9' }}>→</Text>
+            <Text style={{ fontSize: 19, color: '#1A2230' }}>FastAPI：POST /api/chat（SSE 流式）· /api/trip 查询与 patch</Text>
+        </Box>
+
+        <Text style={{ height: 20, fontSize: 15, color: '#3D7BD9', textAlign: 'center', lineHeight: 1.3 }}>▼ 请求进入 LangGraph 工作流，首 token 即开始推送</Text>
+
+        <Box style={{ height: 200, background: '#F0F5FC', borderRadius: 12, padding: '12px 16px', flexDirection: 'column', gap: 8 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>编排层 · LangGraph 工作流（app/graph/）</Text>
+            <Box style={{ flexDirection: 'row', alignItems: 'stretch', height: 142 }}>
+                <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #3D7BD9', borderRadius: 10, padding: '10px 12px', flexDirection: 'column', gap: 6 }}>
+                    <Box style={{ padding: '2px 8px', background: '#0E3F8C', borderRadius: 4, width: 48 }}>
+                        <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>LLM</Text>
+                    </Box>
+                    <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230' }}>extract_brief</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>自然语言 → PlanningBrief 结构化需求</Text>
+                </Box>
+                <Box style={{ width: 26, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 22, color: '#3D7BD9', fontWeight: 'bold' }}>→</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '10px 12px', flexDirection: 'column', gap: 6 }}>
+                    <Box style={{ padding: '2px 8px', background: '#E8EFF8', borderRadius: 4, width: 48 }}>
+                        <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>规则</Text>
+                    </Box>
+                    <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230' }}>recall_memory</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>SQLite 偏好记忆，14 天半衰期衰减</Text>
+                </Box>
+                <Box style={{ width: 26, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 22, color: '#3D7BD9', fontWeight: 'bold' }}>→</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '10px 12px', flexDirection: 'column', gap: 6 }}>
+                    <Box style={{ padding: '2px 8px', background: '#E8EFF8', borderRadius: 4, width: 48 }}>
+                        <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>规则</Text>
+                    </Box>
+                    <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230' }}>ranker</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>硬过滤 + 加权排序 + 天气乘法</Text>
+                </Box>
+                <Box style={{ width: 26, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 22, color: '#3D7BD9', fontWeight: 'bold' }}>→</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 10, padding: '10px 12px', flexDirection: 'column', gap: 6 }}>
+                    <Box style={{ padding: '2px 8px', background: '#E8EFF8', borderRadius: 4, width: 48 }}>
+                        <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>规则</Text>
+                    </Box>
+                    <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230' }}>scheduler</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>时间轴排程 + 午晚餐，营业时间感知</Text>
+                </Box>
+                <Box style={{ width: 26, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 22, color: '#3D7BD9', fontWeight: 'bold' }}>→</Text>
+                </Box>
+                <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #3D7BD9', borderRadius: 10, padding: '10px 12px', flexDirection: 'column', gap: 6 }}>
+                    <Box style={{ padding: '2px 8px', background: '#0E3F8C', borderRadius: 4, width: 48 }}>
+                        <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>LLM</Text>
+                    </Box>
+                    <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#1A2230' }}>compose</Text>
+                    <Text style={{ fontSize: 14, color: '#4A5568', lineHeight: 1.45 }}>只写推荐理由，不输出任何事实字段</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Text style={{ height: 20, fontSize: 15, color: '#3D7BD9', textAlign: 'center', lineHeight: 1.3 }}>▼ 读写共享事实表</Text>
+
+        <Box style={{ height: 96, background: '#E8EFF8', borderRadius: 12, flexDirection: 'row', alignItems: 'center', padding: '0 20px', gap: 16 }}>
+            <Box style={{ padding: '6px 12px', background: '#1E4FA8', borderRadius: 6 }}>
+                <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>事实层</Text>
+            </Box>
+            <Text style={{ fontSize: 19, color: '#1A2230' }}>高德 POI 搜索 · 路径规划 · 天气预报（不可用降级 None）</Text>
+            <Text style={{ fontSize: 18, color: '#0E3F8C', fontWeight: 'bold' }}>→ 写入 facts，Block 只存 poi_id</Text>
+        </Box>
+
+        <Box style={{ height: 56, background: '#FFFFFF', border: '1px solid #D6DCE5', borderLeft: '5px solid #0E3F8C', borderRadius: 8, flexDirection: 'row', alignItems: 'center', padding: '0 18px' }}>
+            <Text style={{ fontSize: 19, color: '#1A2230', lineHeight: 1.45 }}>
+                另有 <span style={{ fontWeight: 'bold', color: '#0E3F8C' }}>patch_plan</span> 处理修改指令；两次 LLM 调用都不产出时间 / 价格 / 距离字段。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>04 / 15</Text>
+    </Box>
+</Slide>

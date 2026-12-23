@@ -1,0 +1,61 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>06 分工与结论</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>团队分工、结论与 AI 使用声明</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'row', gap: 20 }}>
+        <Box style={{ width: 640, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ height: 42, background: '#0E3F8C', borderRadius: 8, flexDirection: 'row', alignItems: 'center', padding: '0 14px', gap: 10 }}>
+                <Text style={{ width: 96, fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>成员</Text>
+                <Text style={{ width: 120, fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>角色</Text>
+                <Text style={{ flex: 1, fontSize: 17, color: '#FFFFFF', fontWeight: 'bold' }}>主要工作（对应可核查产出）</Text>
+                <Text style={{ width: 64, fontSize: 17, color: '#FFFFFF', fontWeight: 'bold', textAlign: 'center' }}>占比</Text>
+            </Box>
+            <Box style={{ height: 108, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, flexDirection: 'row', alignItems: 'center', padding: '10px 14px', gap: 10 }}>
+                <Text style={{ width: 96, fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>陶振兴<br />（组长）</Text>
+                <Text style={{ width: 120, fontSize: 17, color: '#4A5568' }}>产出</Text>
+                <Text style={{ flex: 1, fontSize: 16, color: '#1A2230', lineHeight: 1.5 }}>工具层与 LangGraph 编排；评测 / 消融 / 调参脚本；论文第 3–4 章</Text>
+                <Text style={{ width: 64, fontSize: 24, fontWeight: 'bold', color: '#0E3F8C', textAlign: 'center' }}>60%</Text>
+            </Box>
+            <Box style={{ height: 108, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, flexDirection: 'row', alignItems: 'center', padding: '10px 14px', gap: 10 }}>
+                <Text style={{ width: 96, fontSize: 19, fontWeight: 'bold', color: '#0E3F8C' }}>B 同学</Text>
+                <Text style={{ width: 120, fontSize: 17, color: '#4A5568' }}>评测与汇报</Text>
+                <Text style={{ flex: 1, fontSize: 16, color: '#1A2230', lineHeight: 1.5 }}>用例与评分口径；文献调研；图表与 PPT；论文第 1–2、5 章与答辩</Text>
+                <Text style={{ width: 64, fontSize: 24, fontWeight: 'bold', color: '#0E3F8C', textAlign: 'center' }}>40%</Text>
+            </Box>
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 10, padding: '12px 16px', flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#1E4FA8' }}>AI 使用声明</Text>
+                <Text style={{ fontSize: 15, color: '#4A5568', lineHeight: 1.62 }}>
+                    大模型：DeepSeek（deepseek-chat，系统推理调用）。开发与文档环节使用 AI 编程助手 Trae 与 WorkBuddy，用于代码辅助、绘图脚本生成与文稿润色。全部实验数据与结论来自项目真实运行输出（docs/eval.md、ablation.md、tuning.md），由小组成员复核。
+                </Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#0E3F8C', borderRadius: 12, padding: '24px 26px', flexDirection: 'column', gap: 16 }}>
+            <Text style={{ fontSize: 26, fontWeight: 'bold', color: '#FFFFFF' }}>结论</Text>
+            <Box style={{ width: 48, height: 3, background: '#FFC107', borderRadius: 2 }} />
+            <Box style={{ flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFC107' }}>01　架构比提示词更可靠</Text>
+                <Text style={{ fontSize: 18, color: '#E8EFF8', lineHeight: 1.6 }}>把事实从 LLM 手里拿走，它想编也没有字段可编。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFC107' }}>02　规则看得见、关得掉、说得清</Text>
+                <Text style={{ fontSize: 18, color: '#E8EFF8', lineHeight: 1.6 }}>营业时间对齐挡住了最多的一类错；带娃加成补齐亲子场景。</Text>
+            </Box>
+            <Box style={{ flexDirection: 'column', gap: 6 }}>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', color: '#FFC107' }}>03　评测要敢报局限</Text>
+                <Text style={{ fontSize: 18, color: '#E8EFF8', lineHeight: 1.6 }}>用例饱和与预算层未触达，是下一轮迭代的入口。</Text>
+            </Box>
+            <Text style={{ fontSize: 14, color: '#9FB9E4', marginTop: 6 }}>代码与数据：travel-agent 仓库 · docs/eval.md · docs/ablation.md · docs/tuning.md</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>14 / 15</Text>
+    </Box>
+</Slide>

@@ -12,9 +12,13 @@ class Poi(BaseModel):
     name: str
     category: str                  # 归一化枚举：museum|park|street|temple|viewpoint|restaurant|other
     raw_typecode: str              # 高德原始 typecode，保留可追溯
+    type_label: str = ""           # 高德原始 type 串（"住宿服务;宾馆酒店;经济型连锁酒店"）
+                                   # 住宿档位只能从它读——高德不给房价，这是唯一的真实线索
     location: tuple[float, float]  # (lng, lat) —— 高德返回是 "lng,lat" 字符串，注意顺序
     rating: float | None = None    # 3.5~5.0；无评分 None，禁止填 0
-    price_avg: float | None = None # 人均（元）；景区常为 None
+    price_avg: float | None = None # 人均（元）；景区常为 None。酒店类目下语义是"每间夜每间房"（见 lodging.py）
+    price_source: str | None = None  # "user"（手填）/ "estimate"（参考价估算）；None = 无价
+                                     # 不参与任何计算，只给前端标注
     open_hours: str | None = None  # 原样字符串，解析失败也不丢
     address: str = ""
     photo_url: str | None = None   # 高德 photos[0].url，已按域名做缩略图优化（见 amap._thumb）

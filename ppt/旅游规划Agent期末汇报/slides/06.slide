@@ -1,0 +1,52 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>04 实验 · 验证方法</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>先让结果可复现，再谈规则有没有用</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'row', gap: 20 }}>
+        <Box style={{ width: 660, flexDirection: 'column', gap: 14 }}>
+            <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 22px', flexDirection: 'column', gap: 10, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>怎么判定一份行程对不对</Text>
+                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}>• 行程能不能生成：不会卡在追问分支走不下去</Text>
+                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}>• 数字对不对：每个时间、价格、距离都能对回事实表</Text>
+                <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.55 }}>• 约束守不守：预算、天数、闭馆时间、儿童适宜</Text>
+            </Box>
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '16px 22px', flexDirection: 'column', gap: 10, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#0E3F8C' }}>用例覆盖了哪些真实情况</Text>
+                <Box style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>1 天</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>2–3 天</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>有预算</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>无预算</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>预算紧张</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>带娃（1–2 娃）</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>晴天</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>雨天</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>天气不可用</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>非热门城市</Text></Box>
+                    <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999 }}><Text style={{ fontSize: 15, color: '#1E4FA8' }}>慢节奏</Text></Box>
+                </Box>
+                <Text style={{ fontSize: 15, color: '#8B97A8', lineHeight: 1.45 }}>共 30 条端到端用例；每条 = 一句用户需求 + 预期抽取结果 + 注入天气</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 510, background: '#0E3F8C', borderRadius: 12, padding: '20px 26px', flexDirection: 'column', gap: 12, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 22, fontWeight: 'bold', color: '#FFFFFF' }}>把环境钉死：结果才可复现</Text>
+            <Box style={{ width: 48, height: 3, background: '#FFC107', borderRadius: 2 }} />
+            <Text style={{ fontSize: 17, color: '#E8EFF8', lineHeight: 1.55 }}>• 出发日期固定，不会“今天跑”和“明天跑”得出两种结果</Text>
+            <Text style={{ fontSize: 17, color: '#E8EFF8', lineHeight: 1.55 }}>• 天气由测试注入（晴 / 雨 / 不可用），不随真实预报漂移</Text>
+            <Text style={{ fontSize: 17, color: '#E8EFF8', lineHeight: 1.55 }}>• 偏好记忆指向独立空库，隔离开发期遗留偏好</Text>
+            <Text style={{ fontSize: 17, color: '#E8EFF8', lineHeight: 1.55 }}>• 对照实验只关系统规则，判定标准不动——连评测器一起关就是自欺欺人</Text>
+            <Text style={{ fontSize: 14, color: '#9FB9E4', lineHeight: 1.5 }}>真实结果用 DeepSeek + 真实高德；消融与调参在离线 mock 下单独做，两种环境不混着报。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业　｜　数据：docs/eval.md</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>06 / 15</Text>
+    </Box>
+</Slide>

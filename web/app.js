@@ -52,6 +52,21 @@ function renderWelcome() {
   const w = document.createElement("div");
   w.className = "welcome";
   w.innerHTML = `
+    <div class="intro">
+      <div class="avatar">TA</div>
+      <div class="body">
+        <div class="name"><b>Trip Agent</b><span>行程规划助手</span></div>
+        <div class="bubble">
+          你好，我是 Trip Agent 👋 把<strong>城市、天数、同行人和预算</strong>告诉我就行，
+          我会用真实的景点、营业时间和天气帮你排好每一天；生成后也能随时让我改。
+          <div class="caps">
+            <span class="cap">按需求排行程</span>
+            <span class="cap">改某一天/换景点</span>
+            <span class="cap">讲解行程与景点</span>
+          </div>
+        </div>
+      </div>
+    </div>
     <h1>想去哪儿玩？<br>说一句，<em>行程我来排</em></h1>
     <p class="lead">城市、天数、同行人、预算——一句话就够。</p>
     <div class="samples">
@@ -125,12 +140,13 @@ function createThought() {
   });
 
   return {
-    set(key) {
+    set(key, detail) {
       if (!done.includes(key)) done.push(key);
       txt.textContent = done.map((k) => STAGE_ZH[k] || k).join(" · ");
       const line = document.createElement("div");
       line.className = "step";
-      line.innerHTML = `<span class="tick"></span>${esc(STAGE_ZH[key] || key)}`;
+      // detail 是后端给的更具体说明（如「已用历史偏好：亲子」），没有就退回静态文案
+      line.innerHTML = `<span class="tick"></span>${esc(detail || STAGE_ZH[key] || key)}`;
       steps.appendChild(line);
     },
     finish() {
@@ -193,7 +209,7 @@ async function sendMessage(text) {
 
   const handle = (event, data) => {
     if (event === "stage") {
-      thought.set(data.stage);
+      thought.set(data.stage, data.detail);
     } else if (event === "delta") {
       if (!data.text) return;
       if (!botEl) {
@@ -344,12 +360,94 @@ function renderPlan(payload) {
     : esc(bs.city || "—");
   const routeSub = [
     bs.intercity && IC_ZH[bs.intercity] ? `${IC_ZH[bs.intercity]}往返` : "",
-    bs.intercity_cost != null ? `大交通 ¥${Number(bs.intercity_cost).toFixed(0)}（你报的价）` : "",
   ].filter(Boolean).join(" · ");
 
   topMeta.innerHTML =
     `<span class="pill">${esc(bs.city || "")}</span>` +
     `<span class="pill brand">v${plan.version}</span>`;
+
+  // 费用口径：estimated_cost 已乘人数、已含住宿（见 services/budget.py），
+  // 标签要写清"几人"和缺哪些项，否则会被误读成整单全包
+  const cost = plan.cost || {};
+  const people = cost.party_size || 1;
+  const nights = Math.max(0, plan.days.length - 1);
+  const rooms = Math.max(1, Math.ceil(people / 2));
+  // 住宿有价但还有几晚没价时说"含部分住宿"，避免和"不含住宿"自相矛盾
+  const lodgingPartial = !!cost.lodging
+    && (cost.excluded || []).some((x) => String(x).startsWith("住宿"));
+  // 只按真正有数据的类目叫名字：门票无价时不能标题写"门票餐饮"、
+  // 小字又写"不含门票"（2026-12-20 截图里的自相矛盾）
+  const priced = [];
+  if (cost.tickets != null) priced.push("门票");
+  if (cost.meals != null) priced.push("餐饮");
+  const baseLabel = priced.length ? priced.join("") : "可计价项目";
+  // 大交通（用户填报/口述的整单票价）有了就要在口径里体现，否则总价含了却看不出来
+  const hasIntercost = cost.intercity != null;
+  let costLabel;
+  const incLabel = [];
+  if (cost.lodging) incLabel.push(lodgingPartial ? "含部分住宿" : "含住宿");
+  if (hasIntercost) incLabel.push("含大交通");
+  if (incLabel.length) {
+    const personPrefix = people > 1 ? `${people} 人 · ` : "";
+    costLabel = personPrefix
+      + (cost.lodging ? incLabel.join("、") : [baseLabel, ...incLabel].join(" · "));
+  } else {
+    costLabel = `${people > 1 ? `${people} 人${baseLabel}` : baseLabel}`;
+  }
+  // 括号里是解释（"住宿（无房价数据）"），卡片上只留主项；住宿缺口已由 costLabel
+  // 表达（含部分住宿），不再重复写进"不含…"，否则会出现"含部分住宿 · 不含住宿"
+  const missing = (cost.excluded || [])
+    .filter((x) => !(cost.lodging && String(x).startsWith("住宿")))
+    .map((x) => String(x).split("（")[0]).join("、");
+  // 预算剩余必须扣掉市内交通估算
+  const spent = (cost.total || 0) + (transport_cost || 0);
+  const remain = cost.budget != null ? cost.budget - spent : null;
+  const overShown = cost.over || (remain != null && remain < 0 ? Math.abs(remain) : null);
+  // 房价拿不到时，住宿预算 = "剩余预算全部可用于住宿"（每间夜上限 × 房间数 × 晚数）。
+  // 别甩一个"¥2880/间夜"（总预算才 3000，像一晚上的房价），也别再并排显示
+  // 一个同值的"预算剩余"——它们是同一笔钱（2026-12-20 截图）。
+  const lodgingUnpriced = cost.lodging == null && nights > 0;
+  const lodgingStat = (lodgingUnpriced && cost.lodging_cap != null)
+    ? (cost.lodging_cap > 0
+        ? `<div class="stat"><div class="k">住宿预算</div><div class="v">${fmtCost(cost.lodging_cap * rooms * nights)}<small>${nights}晚${rooms}间</small></div></div>`
+        : `<div class="stat"><div class="k">住宿预算</div><div class="v">¥0<small>预算不足</small></div></div>`)
+    : "";
+  const showRemain = cost.budget && (!lodgingUnpriced || overShown != null);
+  const budgetStat = showRemain
+    ? (overShown
+        ? `<div class="stat"><div class="k">超预算</div><div class="v">${fmtCost(overShown)}</div></div>`
+        : `<div class="stat"><div class="k">预算剩余</div><div class="v">${fmtCost(remain)}</div></div>`)
+    : "";
+
+  const intercityStat = hasIntercost
+    ? `<div class="stat"><div class="k">大交通</div><div class="v">${fmtCost(cost.intercity)}<small>你报的价</small></div></div>`
+    : "";
+
+  // 大交通票价行：和住宿一样"点高德看价 → 把查到的价填回来/告诉 AI"。
+  // 高德/12306 不供开放票价接口，所以这里只做 URI 跳转 + 用户填报，绝不自己编。
+  const originCity = bs.origin || "";
+  const interFromTo = originCity && bs.city ? `${originCity} → ${bs.city}` : (originCity || bs.city || "—");
+  const interMode = bs.intercity && IC_ZH[bs.intercity] ? `${IC_ZH[bs.intercity]}往返` : "";
+  const interKeyword = bs.intercity === "flight"
+    ? `${originCity}到${bs.city}机票`
+    : bs.intercity === "drive"
+      ? `${originCity}到${bs.city}自驾`
+      : `${originCity}到${bs.city}火车票`;
+  const interMapHref = `https://uri.amap.com/search?keyword=${encodeURIComponent(interKeyword.trim())}&callnative=1`;
+  const interPrice = bs.intercity_cost != null ? Number(bs.intercity_cost) : null;
+  const interRow = (originCity || bs.intercity) ? `
+      <div class="day-lodge route-lodge">
+        <span class="lodge-k">大交通</span>
+        <span class="lodge-n">${esc(interFromTo)}</span>
+        ${interMode ? `<span class="lodge-t">${esc(interMode)}</span>` : ""}
+        ${interPrice != null
+          ? `<span class="lodge-p">¥${Math.round(interPrice)}（你报的价）</span>`
+          : `<span class="lodge-p na">票价需核实</span>`}
+        <button class="lodge-edit route-edit" type="button"
+                data-price="${interPrice != null ? Math.round(interPrice) : ""}">${interPrice != null ? "改票价" : "填票价"}</button>
+        <a class="lodge-map" href="${interMapHref}" target="_blank" rel="noopener">高德看票价</a>
+        <span class="lodge-a">整单往返总价，不乘人数</span>
+      </div>` : "";
 
   const head = `
     <div class="board">
@@ -359,10 +457,13 @@ function renderPlan(payload) {
           <p class="route-sub">${plan.days.length} 天${routeSub ? " · " + routeSub : ""}</p>
         </div>
         <div class="stats">
-          <div class="stat"><div class="k">门票餐饮</div><div class="v">${fmtCost(plan.estimated_cost)}</div></div>
+          <div class="stat"><div class="k">${costLabel}</div><div class="v">${fmtCost(plan.estimated_cost)}${missing ? `<small>不含${esc(missing)}</small>` : ""}</div></div>
+          ${lodgingStat}
+          ${intercityStat}
           <div class="stat"><div class="k">市内交通</div><div class="v">${fmtCost(transport_cost)}<small>估</small></div></div>
+          ${budgetStat}
         </div>
-      </div>`;
+      </div>${interRow}`;
 
   const daysHtml = plan.days.map((d, i) => {
     const w = d.weather
@@ -416,6 +517,39 @@ function renderPlan(payload) {
 
     const warns = d.warnings.map((x) => `<div class="day-warn">${esc(x)}</div>`).join("");
 
+    // 住宿单独一行：它不是行程里的一个时段（不占 start/end），
+    // 但用户每天结束都要问"住哪"，所以放在当天最后
+    const hotel = d.lodging_poi_id ? pois[d.lodging_poi_id] : null;
+    const hotelTier = hotel && hotel.type_label
+      ? (String(hotel.type_label).split(";").filter(Boolean).pop() || "") : "";
+    const hasHotelPrice = hotel && hotel.price_avg != null;
+    const priceSrc = !hasHotelPrice ? ""
+      : hotel.price_source === "user" ? "手填"
+      : hotel.price_source === "estimate" ? "估算" : "";
+    // 「高德看价」只做 URI 跳转：高德开放平台不返回酒店房价，不在后端抓取
+    const hotelName = hotel ? hotel.name : d.lodging_poi_id;
+    const mapHref = `https://uri.amap.com/search?keyword=${
+      encodeURIComponent(`${hotelName} ${bs.city || ""}`.trim())}&callnative=1`;
+    const lodge = d.lodging_poi_id ? `
+      <div class="day-lodge">
+        <span class="lodge-k">住</span>
+        <span class="lodge-n">${esc(hotelName)}</span>
+        ${hotelTier ? `<span class="lodge-t">${esc(hotelTier)}</span>` : ""}
+        ${hasHotelPrice
+          ? `<span class="lodge-p">¥${Math.round(hotel.price_avg)}/晚·间</span>`
+          : `<span class="lodge-p na">房价需核实</span>`}
+        ${priceSrc ? `<span class="lodge-src">${esc(priceSrc)}</span>` : ""}
+        ${hotel && hotel.address
+          ? `<span class="lodge-a">${esc(String(hotel.address).slice(0, 24))}</span>` : ""}
+        ${!hasHotelPrice
+          ? `<button class="lodge-est" type="button" data-day="${i + 1}">用参考价</button>` : ""}
+        <button class="lodge-edit" type="button" data-day="${i + 1}"
+                data-name="${esc(hotelName)}"
+                data-price="${hasHotelPrice ? Math.round(hotel.price_avg) : ""}">
+          ${hasHotelPrice ? "改价" : "填房价"}</button>
+        <a class="lodge-map" href="${mapHref}" target="_blank" rel="noopener">高德看价</a>
+      </div>` : "";
+
     return `
       <div class="day">
         <div class="day-head">
@@ -423,7 +557,7 @@ function renderPlan(payload) {
           ${d.date ? `<span class="day-date">${esc(d.date)}</span>` : ""}
           <span class="weather ${d.weather && d.weather.is_rainy ? "rainy" : ""}">${w}</span>
         </div>
-        ${warns}${slots}
+        ${warns}${slots}${lodge}
       </div>`;
   }).join("");
 
@@ -450,6 +584,16 @@ function renderPlan(payload) {
   boardPane.querySelectorAll(".rm").forEach((btn) => {
     btn.addEventListener("click", () => removeBlock(Number(btn.dataset.day), btn.dataset.name));
   });
+  boardPane.querySelectorAll(".lodge-edit").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      editLodgingPrice(Number(btn.dataset.day), btn.dataset.name, btn.dataset.price));
+  });
+  boardPane.querySelectorAll(".lodge-est").forEach((btn) => {
+    btn.addEventListener("click", () => estimateLodgingPrice(Number(btn.dataset.day)));
+  });
+  boardPane.querySelectorAll(".route-edit").forEach((btn) => {
+    btn.addEventListener("click", () => editIntercityPrice(btn.dataset.price));
+  });
   boardPane.querySelectorAll(".poi-img[data-url]").forEach((img) => {
     img.addEventListener("click", () => openLightbox(img.dataset.url));
   });
@@ -469,6 +613,77 @@ async function removeBlock(day, poiName) {
   }
   if (!r.ok) {
     addMsg("warn", `请求失败：${r.status}`);
+    return;
+  }
+  renderPlan(body);
+}
+
+// ---------- 参考价估算：用户点击才触发（估算不是报价，后端标 price_source=estimate） ----------
+async function estimateLodgingPrice(day) {
+  const r = await fetch(`/api/trip/${sessionId}/lodging-price`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ day, source: "estimate" }),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    addMsg("warn", `估算失败：${body.detail || r.status}`);
+    return;
+  }
+  renderPlan(body);
+}
+
+// ---------- 手填房价（最权威）：直接改当晚房价并重算住宿与预算 ----------
+async function editLodgingPrice(day, hotelName, current) {
+  const raw = window.prompt(
+    `「${hotelName}」每间夜房价（元）。填你查到的实际价（留空 = 清除该晚房价，回到待核实）：`,
+    current || "");
+  if (raw === null) return;
+  const t = raw.trim();
+  let price = null;
+  if (t) {
+    price = Number(t);
+    if (!Number.isFinite(price) || price <= 0) {
+      addMsg("warn", "房价请填正数（元/晚/间）");
+      return;
+    }
+  }
+  const r = await fetch(`/api/trip/${sessionId}/lodging-price`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ day, price }),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    addMsg("warn", `改不了：${body.detail || r.status}`);
+    return;
+  }
+  renderPlan(body);
+}
+
+// ---------- 大交通票价（整单总价）：用户在高德/12306查价后填回来，重算预算 ----------
+async function editIntercityPrice(current) {
+  const raw = window.prompt(
+    `大交通票价（元，整单往返总价，几人都算在内）。填你查到的实际价（留空 = 清除）：`,
+    current || "");
+  if (raw === null) return;
+  const t = raw.trim();
+  let price = null;
+  if (t) {
+    price = Number(t);
+    if (!Number.isFinite(price) || price <= 0) {
+      addMsg("warn", "票价请填正数（元，整单总价）");
+      return;
+    }
+  }
+  const r = await fetch(`/api/trip/${sessionId}/intercity-price`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ price }),
+  });
+  const body = await r.json();
+  if (!r.ok) {
+    addMsg("warn", `改不了：${body.detail || r.status}`);
     return;
   }
   renderPlan(body);

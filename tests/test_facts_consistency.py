@@ -44,7 +44,10 @@ def test_facts_consistency_10_cases():
                 "brief": PlanningBrief(), "candidates": [], "plan": None,
                 "memory_hits": [], "stage": "new", "errors": [],
                 "gather_meta": {}, "sources": [],
-                "asked_extras": ["origin", "intercity", "transport"],
+                # 人数/预算问过不答 = 用户不想说，按默认值继续（不该阻塞出图）。
+                # 本测试验的是事实一致率，不是追问链行为——追问由 test_extras_flow 覆盖。
+                "asked_extras": ["party", "budget",
+                                 "origin", "intercity", "transport"],
             })
             results.append((q, state))
         return results

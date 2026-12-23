@@ -86,6 +86,7 @@ def _to_poi(raw: dict) -> "Poi":  # noqa: F821 —— 延迟导入避免循环�
         name=raw.get("name", ""),
         category=normalize_category(type_str),
         raw_typecode=raw.get("typecode", ""),
+        type_label=type_str,                 # 酒店档位（经济型/三星级…）只能从这里读
         location=raw.get("location", ""),   # 字符串 "lng,lat"，模型层解析成 (lng, lat)
         rating=biz.get("rating"),            # "4.4" → 4.4；缺失/"" → None
         price_avg=biz.get("cost"),           # 人均（元），景区常缺 → None

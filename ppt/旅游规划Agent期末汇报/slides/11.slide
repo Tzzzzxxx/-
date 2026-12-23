@@ -1,0 +1,50 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>成果展示 ②</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>逐轮追问：缺哪个补哪个，一轮只问一组</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 560, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ width: 560, height: 360, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+            <Image src="assets/demo_ask1.png" style={{ width: 550, height: 352, objectFit: 'contain' }} />
+        </Box>
+        <Box style={{ width: 560, height: 156, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '12px 16px', flexDirection: 'column', gap: 6 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Box style={{ padding: '2px 10px', background: '#0E3F8C', borderRadius: 999 }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>追问 1</Text>
+                </Box>
+                <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#0E3F8C' }}>先问骨架，再问费用的两个乘数</Text>
+            </Box>
+            <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.5 }}>•「我想去成都玩」→ 只缺天数：追问「玩几天？」</Text>
+            <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.5 }}>•「3天」→ 缺人数、预算：一句问完「几个人出行、预算大概多少？」</Text>
+            <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.5 }}>• 追问阶段右侧不出行程卡，槽位齐了才进入事实采集</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 620, top: 286, width: 40, height: 40, borderRadius: 999, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ fontSize: 20, color: '#FFFFFF', fontWeight: 'bold' }}>→</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 680, top: 104, width: 560, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ width: 560, height: 446, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+            <Image src="assets/demo_ask2.png" style={{ width: 550, height: 434, objectFit: 'contain' }} />
+        </Box>
+        <Box style={{ width: 560, height: 70, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px', flexDirection: 'column', gap: 4 }}>
+            <Box style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Box style={{ padding: '2px 10px', background: '#0E3F8C', borderRadius: 999 }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>追问 2</Text>
+                </Box>
+                <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>补齐日期与出发地，再问交通方式</Text>
+            </Box>
+            <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.4 }}>「后天出发，从重庆走」→「坐高铁，到了打车」→ 槽位齐，开始排程</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业　｜　真实运行截图：成都 3 天 · 2 人 · 预算 5000</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>11 / 15</Text>
+    </Box>
+</Slide>

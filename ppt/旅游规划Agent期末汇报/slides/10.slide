@@ -1,0 +1,86 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>成果展示 ①</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>主界面：说一句需求就能开始，开场白先讲清边界</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 760, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ width: 760, height: 380, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+            <Image src="assets/demo_home.png" style={{ width: 748, height: 368, objectFit: 'contain' }} />
+        </Box>
+        <Box style={{ width: 760, height: 136, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 18px', flexDirection: 'column', gap: 8 }}>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C' }}>开场白三件事：能力、边界、下一步</Text>
+            <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.5 }}>事实全部来自高德工具，模型只负责措辞；点示例问句即可填入，降低第一次使用的门槛。</Text>
+            <Box style={{ flexDirection: 'row', gap: 8 }}>
+                <Box style={{ padding: '3px 10px', background: '#E8EFF8', borderRadius: 999 }}>
+                    <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>按需求排行程</Text>
+                </Box>
+                <Box style={{ padding: '3px 10px', background: '#E8EFF8', borderRadius: 999 }}>
+                    <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>改某一天 / 换景点</Text>
+                </Box>
+                <Box style={{ padding: '3px 10px', background: '#E8EFF8', borderRadius: 999 }}>
+                    <Text style={{ fontSize: 13, color: '#1E4FA8', fontWeight: 'bold' }}>讲解行程与景点</Text>
+                </Box>
+            </Box>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 824, top: 104, width: 416, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ width: 416, height: 300, background: '#F0F5FC', border: '1px solid #3D7BD9', borderRadius: 12, padding: '16px 18px', flexDirection: 'column', gap: 10 }}>
+            <Text style={{ fontSize: 18, fontWeight: 'bold', color: '#0E3F8C' }}>追问分四组，按「缺了会不会算错」排序</Text>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Box style={{ width: 24, height: 24, borderRadius: 999, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>1</Text>
+                </Box>
+                <Box style={{ flex: 1, flexDirection: 'column', gap: 2 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>城市 · 天数</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.45 }}>没有它出不了行程；答不上就一直问</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Box style={{ width: 24, height: 24, borderRadius: 999, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>2</Text>
+                </Box>
+                <Box style={{ flex: 1, flexDirection: 'column', gap: 2 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>人数 · 预算</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.45 }}>费用的两个乘数：门票餐饮按人数、住宿按房间数</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Box style={{ width: 24, height: 24, borderRadius: 999, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>3</Text>
+                </Box>
+                <Box style={{ flex: 1, flexDirection: 'column', gap: 2 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>日期 · 出发地</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.45 }}>决定排程与是否产生大交通</Text>
+                </Box>
+            </Box>
+            <Box style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
+                <Box style={{ width: 24, height: 24, borderRadius: 999, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 13, color: '#FFFFFF', fontWeight: 'bold' }}>4</Text>
+                </Box>
+                <Box style={{ flex: 1, flexDirection: 'column', gap: 2 }}>
+                    <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#1A2230' }}>交通方式</Text>
+                    <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.45 }}>怎么到、到了怎么走；缺了按默认继续</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ width: 416, height: 132, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '14px 18px', flexDirection: 'column', gap: 6 }}>
+            <Text style={{ fontSize: 15, fontWeight: 'bold', color: '#0E3F8C' }}>同组一次问完，没答的下轮只补问那一项</Text>
+            <Text style={{ fontSize: 13, color: '#4A5568', lineHeight: 1.5 }}>例：问「几个人、预算大概多少」，只回「两个大人」→ 下一轮只追问「预算大概多少？」，不会默认掉。</Text>
+        </Box>
+
+        <Box style={{ width: 416, height: 60, background: '#E8EFF8', borderRadius: 10, padding: '10px 16px', justifyContent: 'center' }}>
+            <Text style={{ fontSize: 14, color: '#0E3F8C', fontWeight: 'bold' }}>真实截图 → 下一页：成都 3 天 · 2 人 · 预算 5000</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业　｜　截图：本机真实运行</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>10 / 15</Text>
+    </Box>
+</Slide>

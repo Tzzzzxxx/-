@@ -1,0 +1,40 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>成果展示 ③</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>行程与修改：说一句「换个博物馆」，只改被点名的那一段</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 840, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ width: 840, height: 398, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}>
+            <Image src="assets/demo_plan.png" style={{ width: 830, height: 389, objectFit: 'contain' }} />
+        </Box>
+        <Box style={{ width: 840, height: 118, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '12px 18px', flexDirection: 'column', gap: 6 }}>
+            <Text style={{ fontSize: 17, fontWeight: 'bold', color: '#0E3F8C' }}>自然语言增量修改：v1 → v2，只重排第 1 天上午这一段</Text>
+            <Text style={{ fontSize: 14, color: '#1A2230', lineHeight: 1.5 }}>输入「第一天上午换个博物馆」→ 第 1 天 09:00 由成都自然博物馆换成四川建川博物馆聚落；其余时段、天数与预算口径不变。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 896, top: 104, width: 344, height: 528, flexDirection: 'column', gap: 10 }}>
+        <Box style={{ width: 344, height: 178, background: '#F0F5FC', border: '1px solid #3D7BD9', borderRadius: 12, padding: '12px 16px', flexDirection: 'column', gap: 6 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>① 结构化 patch，不是整单重写</Text>
+            <Text style={{ fontSize: 13, color: '#1A2230', lineHeight: 1.5 }}>意图路由到 patch_plan，只重排命中时段；retired_poi_ids 记住换过的点，避免「再换一个」在两个候选间打转。</Text>
+            <Text style={{ fontSize: 12, color: '#1E4FA8', fontWeight: 'bold' }}>remove · replace · move · reorder · budget_down</Text>
+        </Box>
+        <Box style={{ width: 344, height: 176, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '12px 16px', flexDirection: 'column', gap: 6 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>② 预算与费用口径同步重算</Text>
+            <Text style={{ fontSize: 13, color: '#1A2230', lineHeight: 1.5 }}>费用卡分开列「已计入」与「待核实」：住宿只给每间夜参考预算，房价和大交通票价没有数据源就明说，不编数字。</Text>
+        </Box>
+        <Box style={{ width: 344, height: 154, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '12px 16px', flexDirection: 'column', gap: 6 }}>
+            <Text style={{ fontSize: 16, fontWeight: 'bold', color: '#0E3F8C' }}>③ 每个安排都有据可查</Text>
+            <Text style={{ fontSize: 13, color: '#1A2230', lineHeight: 1.5 }}>卡片带高德评分、营业时间与路程耗时；可点「去掉」，也可继续说下一句修改。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业　｜　真实运行截图：v2 行程 · 预算 ¥5000 / 2 人</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>12 / 15</Text>
+    </Box>
+</Slide>

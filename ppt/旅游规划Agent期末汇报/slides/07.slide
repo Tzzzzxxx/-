@@ -1,0 +1,53 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>04 实验 · 发现</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>三个发现：挡住幻觉的是架构，不是模型运气</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'column', gap: 14 }}>
+        <Box style={{ height: 400, flexDirection: 'row', gap: 14 }}>
+            <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12, justifyContent: 'space-between' }}>
+                <Box style={{ flexDirection: 'column', gap: 12 }}>
+                    <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>发现 ① · 数字</Text>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.4 }}>行程里的每个数字<br />都对得上</Text>
+                    <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.6 }}>全部用例都生成了完整行程；逐字段核对，时间、价格、地址没有一处与事实表不符。</Text>
+                </Box>
+                <Text style={{ fontSize: 16, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.55 }}>不是模型碰巧没编错，而是它根本没有字段可编。</Text>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#E8EFF8', border: '1px solid #3D7BD9', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12, justifyContent: 'space-between' }}>
+                <Box style={{ flexDirection: 'column', gap: 12 }}>
+                    <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>发现 ② · 最有用的一层</Text>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.4 }}>关掉营业时间对齐，<br />闭馆景点立刻被排进来</Text>
+                    <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.6 }}>逐层关掉规则做对照，这是目前挡下问题最多的一层；带娃场景再加一个亲子权重后：</Text>
+                </Box>
+                <Box style={{ flexDirection: 'column', gap: 2 }}>
+                    <Text style={{ fontSize: 34, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2 }}>73% → 100%</Text>
+                    <Text style={{ fontSize: 15, color: '#4A5568' }}>带娃场景 · 约束满足率</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#FBECEC', border: '1px solid #E8B4B2', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12, justifyContent: 'space-between' }}>
+                <Box style={{ flexDirection: 'column', gap: 12 }}>
+                    <Text style={{ fontSize: 15, color: '#D9534F', fontWeight: 'bold' }}>发现 ③ · 没测到</Text>
+                    <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#D9534F', lineHeight: 1.4 }}>关掉预算硬过滤，<br />结果一点没变</Text>
+                    <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.6 }}>不是这层规则没用，而是现有用例没走到“预算卡到边界”的情况。</Text>
+                </Box>
+                <Text style={{ fontSize: 16, color: '#D9534F', fontWeight: 'bold', lineHeight: 1.55 }}>没测到就不能算它有用；报告里如实写，下一步补这类用例。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#E8EFF8', borderLeft: '5px solid #0E3F8C', borderRadius: 8, padding: '12px 20px', flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 19, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.5 }}>耗时说明：端到端时间几乎全花在真实地图查询与大模型调用上。</Text>
+            <Text style={{ fontSize: 17, color: '#1A2230', lineHeight: 1.5 }}>排序、排程与核对都是本地规则计算，可以忽略不计；长尾来自多轮外部工具调用，不是算力瓶颈。</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业　｜　数据：docs/eval.md · ablation.md · tuning.md</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>07 / 15</Text>
+    </Box>
+</Slide>

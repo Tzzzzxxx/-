@@ -95,6 +95,7 @@ uvicorn app.main:app --port 8000
 | `DEEPSEEK_API_KEY` | — | `LLM_PROVIDER=deepseek` 时必填 |
 | `SQLITE_PATH` | — | 偏好记忆库路径，默认 `./data/app.db` |
 | `RANK_W_*` | — | 排序权重，可热调参，见 docs/tuning.md |
+| 房价 | — | 高德开放平台不返回酒店房价；住宿价由前端手填，或点击「用参考价」按 城市等级×酒店档位 估算（`services/hotel_estimate.py`，标「估算」，非实时报价） |
 
 > `LLM_PROVIDER=mock` 模式下不需要任何 LLM Key，可完整跑通链路和测试——LLM 的两处调用（抽需求、写理由）由固定桩替代。
 
@@ -106,6 +107,7 @@ uvicorn app.main:app --port 8000
 | POST | `/api/chat` | 对话（SSE 流式返回，首 token 即开始推） |
 | GET | `/api/trip/{session_id}` | 获取当前行程（含落选原因展开） |
 | POST | `/api/trip/{session_id}/patch` | 结构化增量修改 |
+| POST | `/api/trip/{session_id}/lodging-price` | 手填/参考价估算/清除某晚酒店房价（每间夜）并重算住宿与预算；估算传 `source: "estimate"` |
 | GET | `/api/poi/{poi_id}` | POI 详情 |
 | GET | `/health` | 健康检查 |
 

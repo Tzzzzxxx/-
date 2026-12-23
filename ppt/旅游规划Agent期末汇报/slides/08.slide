@@ -1,0 +1,82 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>05 困难与解决 ①</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>该问的没问完，说过的又会丢</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>① 追问被跳过</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>只答了一半，<br />系统替用户定了</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>追问状态机</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>问“几个人、预算多少”，用户只回了“两个大人”，下一轮就直接跳过预算进入下一步。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>没答的槽位没有记账，缺的值被默认值悄悄补上，等于替用户拍了板。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>给未答槽位单独记账：同组一次问完，下一轮只补问没答的那项，答不上就一直问。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>② 出发地盖掉目的地</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>说“从广州走”，<br />目的地变广州</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>方向守卫</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>已经说了“去深圳玩”，补一句“从广州走”，目的地却被改成广州，行程整个重排。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>抽取器把最后提到的城市一律当成目的地，没有区分出发和到达。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>方向守卫区分“从 X 走”和“去 X 玩”；短城市名只补进出发地，不碰目的地。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>③ 相对日期读不懂</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>说了“明天出发”，<br />还追问哪天走</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>日期解析</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>明明说了“明天出发”，系统还是继续追问日期，用户以为它根本没听懂。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>相对日期完全指望大模型理解，一旦漏抽就被当成没有提过。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>按当前日期做确定性推算；模型抽取只做补充，不覆盖规则算出的日期。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#E8EFF8', borderLeft: '5px solid #0E3F8C', borderRadius: 8, padding: '8px 20px', flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.4 }}>共同点：不是模型不够聪明，也不是改提示词碰运气。</Text>
+            <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>缺的是状态记账和边界守卫——把规则写在流程外面，模型漏抽也兜得住。</Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>08 / 15</Text>
+    </Box>
+</Slide>

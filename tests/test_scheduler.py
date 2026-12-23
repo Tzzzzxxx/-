@@ -148,16 +148,40 @@ class TestCutoff:
 
 class TestKidTrip:
     def test_kid_caps_travel_and_sights(self):
-        """带 6 岁娃：景点 ≤3 且累计移动 ≤60min（移动含去餐厅）。"""
+        """带 6 岁娃：景点 ≤3；移动上限只约束景点，午/晚餐不会被砍（2026-12-21）。"""
         from app.models.brief import Party
         brief = PlanningBrief(city="西安", days=1,
                               party=Party(adults=2, children=1, child_ages=[6]))
         res = run(make_candidates(), brief, route_kw={"near_minutes": 40})
         sights = [b for b in res.day.blocks if not b.poi_id.startswith("R")]
+        meals = [b for b in res.day.blocks if b.poi_id.startswith("R")]
         assert len(sights) <= 3
-        travel_sum = sum(b.travel_from_prev.minutes or 0
-                         for b in res.day.blocks if b.travel_from_prev)
-        assert travel_sum <= 60, f"累计移动 {travel_sum}min 超过亲子上限 60min"
+        sight_travel = sum(b.travel_from_prev.minutes or 0
+                           for b in sights if b.travel_from_prev)
+        assert sight_travel <= 60, f"景点间移动 {sight_travel}min 超过亲子上限 60min"
+        # 去餐厅的路把总移动推到 80min，也不能拿"不吃晚饭"来省
+        assert len(meals) == 2
+
+    def test_early_finish_at_15_still_gets_dinner(self):
+        """真机回归（2026-12-21）：景点排完才 15:00，到不了 16:30 的晚餐触发线，
+        旧逻辑一天只有午饭；现在按饭点补排晚餐。"""
+        from app.models.brief import Party
+        brief = PlanningBrief(city="西安", days=1,
+                              party=Party(adults=2, children=1, child_ages=[6]))
+        pois = [
+            make_poi("M1", "西安碑林博物馆", "museum", rating=4.9),
+            make_poi("P1", "开元公园", "park", rating=4.7),
+            make_poi("P2", "西安奥体中央公园", "park", rating=4.5),
+            make_poi("R1", "西域娜依餐厅", "restaurant", rating=4.6, price_avg=60.0),
+            make_poi("R2", "鼓楼清真餐厅", "restaurant", rating=4.4, price_avg=70.0),
+        ]
+        res = run(pois, brief, route_kw={"near_minutes": 20})
+        meals = [b for b in res.day.blocks if b.poi_id.startswith("R")]
+        assert len(meals) == 2, [(b.poi_id, str(b.start), str(b.end))
+                                 for b in res.day.blocks]
+        dinner = max(meals, key=lambda b: minute(b)[0])
+        assert minute(dinner)[0] >= 16 * 60 + 30
+        assert not any("控制儿童" in w for w in res.day.warnings)
 
     def test_no_meal_candidate_warning(self):
         """候选里没有餐厅 → 行程照出，加 warning，不阻塞。"""

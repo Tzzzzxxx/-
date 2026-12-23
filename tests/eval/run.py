@@ -68,9 +68,12 @@ async def run_case(graph, case: dict) -> dict:
         "brief": brief, "candidates": [], "plan": None,
         "memory_hits": [], "stage": "new", "errors": [],
         "gather_meta": {}, "sources": [],
-        # 评测只考察行程质量，软性三项（出发地/大交通/市内交通）视为已问过，
-        # 走兜底值——否则 30 条 case 全部停在追问分支，生成率归零
-        "asked_extras": ["origin", "intercity", "transport"],
+        # 评测只考察行程质量，软性项（出发地/大交通/市内交通）视为已问过，
+        # 走兜底值——否则 30 条 case 全部停在追问分支，生成率归零。
+        # 2026-11-15 起人数/预算也在必问链上，同样视为"问过没答"：
+        # 按默认 1 成人、无预算继续（本评测不验费用口径，费用由 budget 单测覆盖）。
+        "asked_extras": ["party", "budget",
+                         "origin", "intercity", "transport"],
     })
     elapsed = time.perf_counter() - t0
 

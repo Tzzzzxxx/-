@@ -1,0 +1,19 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 10, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', top: 10, left: 0, width: 1280, height: 4, background: '#E8EFF8' }} />
+
+    <Box style={{ position: 'absolute', left: 0, top: 170, width: 1280, alignItems: 'center', flexDirection: 'column', gap: 20 }}>
+        <Text style={{ fontSize: 64, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.2 }}>谢谢聆听</Text>
+        <Text style={{ fontFamily: 'Georgia', fontSize: 23, color: '#4A5568', fontStyle: 'italic' }}>Thanks for your attention</Text>
+        <Box style={{ width: 120, height: 4, background: '#3D7BD9', borderRadius: 2, marginTop: 8 }} />
+        <Text style={{ fontSize: 25, color: '#1A2230', marginTop: 6 }}>敬请各位老师与同学批评指正</Text>
+        <Box style={{ padding: '8px 20px', background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 999, marginTop: 14 }}>
+            <Text style={{ fontSize: 17, color: '#4A5568' }}>基于工具调用与规则引擎的旅游规划智能体</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 0, bottom: 40, width: 1280, alignItems: 'center', flexDirection: 'column', gap: 8 }}>
+        <Text style={{ fontSize: 17, color: '#4A5568' }}>陶振兴（组长） · B 同学　｜　深圳技术大学 · 数据科学与大数据技术</Text>
+        <Text style={{ fontSize: 15, color: '#8B97A8' }}>人工智能导论（IB00308）· 2026 年 12 月</Text>
+    </Box>
+</Slide>

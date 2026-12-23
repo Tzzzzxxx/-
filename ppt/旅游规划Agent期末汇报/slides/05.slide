@@ -1,0 +1,56 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>03 关键设计</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>把事实从 LLM 手里拿走：架构层面的防幻觉</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'column', gap: 14 }}>
+        <Box style={{ height: 452, flexDirection: 'row', alignItems: 'stretch' }}>
+            <Box style={{ flex: 1, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 24px', flexDirection: 'column', gap: 12 }}>
+                <Box style={{ padding: '4px 12px', background: '#FBECEC', borderRadius: 999, width: 170 }}>
+                    <Text style={{ fontSize: 14, color: '#D9534F', fontWeight: 'bold' }}>常见做法 · 直接生成</Text>
+                </Box>
+                <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#1A2230' }}>一句话交给 LLM 写行程</Text>
+                <Box style={{ flexDirection: 'column', gap: 12, marginTop: 4 }}>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 时间、门票、地址由模型记忆推测，无法核验</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 幻觉不可检测：编造的景点照样写得通顺</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 改一处 = 全篇重写，其余安排跟着变</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 排程不看营业时间，闭馆仍被排进行程</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ width: 88, alignItems: 'center', justifyContent: 'center' }}>
+                <Box style={{ width: 64, height: 64, borderRadius: 32, background: '#0E3F8C', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 22, color: '#FFFFFF', fontWeight: 'bold' }}>VS</Text>
+                </Box>
+            </Box>
+
+            <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #3D7BD9', borderRadius: 12, padding: '20px 24px', flexDirection: 'column', gap: 12 }}>
+                <Box style={{ padding: '4px 12px', background: '#0E3F8C', borderRadius: 999, width: 132 }}>
+                    <Text style={{ fontSize: 14, color: '#FFFFFF', fontWeight: 'bold' }}>Trip Agent v2</Text>
+                </Box>
+                <Text style={{ fontSize: 25, fontWeight: 'bold', color: '#0E3F8C' }}>LLM 理解与解释，规则管事实</Text>
+                <Box style={{ flexDirection: 'column', gap: 12, marginTop: 4 }}>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• PlanningBrief + Pydantic 约束需求抽取</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• Block 只存 poi_id，展示字段全取自事实表</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 排程保证每个时段落在确证营业区间内</Text>
+                    <Text style={{ fontSize: 21, color: '#1A2230', lineHeight: 1.55 }}>• 结构化增量修改：换点、删点、重排、降预算</Text>
+                </Box>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 62, background: '#E8EFF8', borderLeft: '5px solid #0E3F8C', borderRadius: 8, flexDirection: 'row', alignItems: 'center', padding: '0 20px' }}>
+            <Text style={{ fontSize: 21, color: '#0E3F8C', fontWeight: 'bold' }}>
+                事实对得上不是模型听话，而是它根本没有字段可编；换一个模型，也不该影响这些数字。
+            </Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>05 / 15</Text>
+    </Box>
+</Slide>

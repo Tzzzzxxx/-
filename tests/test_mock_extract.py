@@ -89,6 +89,15 @@ def test_origin_depart():
     assert _mock_extract("从西安出发去成都")["origin"] == "西安"
 
 
+def test_origin_walk_phrase_leaves_destination_alone():
+    """2026-12-20 实测：用户答"从广州走"，广州是出发地，不能当目的地。"""
+    out = _mock_extract("从广州走")
+    assert out.get("origin") == "广州"
+    assert "city" not in out
+    out = _mock_extract("去深圳玩3天，从广州走")
+    assert out["city"] == "深圳" and out["origin"] == "广州"
+
+
 def test_no_transport_when_unmentioned():
     out = _mock_extract("深圳玩3天")
     assert "transport" not in out
@@ -117,3 +126,33 @@ def test_days_not_parsed_as_intercity_cost():
     out = _mock_extract("从广州坐高铁来深圳玩3天")
     assert "intercity_cost" not in out
     assert out["days"] == 3
+
+
+def test_guess_date_relative():
+    from datetime import date
+    from app.llm import guess_date
+
+    today = date(2026, 12, 20)  # 周日
+    assert guess_date("明天", today) == date(2026, 12, 21)
+    assert guess_date("后天", today) == date(2026, 12, 22)
+    assert guess_date("大后天", today) == date(2026, 12, 23)
+    # 周日说"下周三"：周一为一周起点，下周一 12-21 → 周三 12-23
+    assert guess_date("下周三", today) == date(2026, 12, 23)
+    assert guess_date("周三", today) == date(2026, 12, 23)
+    assert guess_date("12月25日", today) == date(2026, 12, 25)
+    assert guess_date("深圳3天", today) is None
+    assert _mock_extract("明天")["date_start"] == (
+        __import__("datetime").date.today() + __import__("datetime").timedelta(days=1)).isoformat()
+
+
+def test_extract_intercity_cost_patterns():
+    """对话里报票价（整单）：多种口语都要认，预算/天数/日期不能被当票价。"""
+    from app.llm import extract_intercity_cost
+
+    assert extract_intercity_cost("高铁票1200") == 1200
+    assert extract_intercity_cost("高铁票2个人一共1200元") == 1200
+    assert extract_intercity_cost("高铁票2个人一共1200") == 1200
+    assert extract_intercity_cost("往返高铁花了1500") == 1500
+    assert extract_intercity_cost("从广州坐高铁来，预算3000") is None
+    assert extract_intercity_cost("高铁来深圳玩3天") is None
+    assert extract_intercity_cost("高铁12月出发") is None

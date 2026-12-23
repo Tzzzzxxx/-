@@ -38,6 +38,37 @@ def test_origin_phrase_keeps_real_destination():
     assert patch.city == "拉萨"
 
 
+def test_origin_walk_phrase_never_overwrites_city():
+    """2026-12-20 实测：「从广州走」被抽成 city=广州，覆盖了已确认的深圳，
+    下一轮追问变成"到广州坐高铁…"。方向守卫必须认"从X走"。"""
+    patch = _patch(city="广州")
+    _apply_direction_guard(patch, "从广州走")
+    assert patch.origin == "广州"
+    assert patch.city is None
+    # 没被当成城市名的普通短语别乱抽
+    p2 = _patch()
+    _apply_direction_guard(p2, "从这里走")
+    assert p2.origin is None
+
+
+def test_extract_brief_from_guangzhou_walk_keeps_shenzhen(monkeypatch):
+    """端到端抽取：已有 brief.city=深圳，用户答「从广州走」，目的地不能被覆盖。"""
+    import asyncio
+
+    from app.graph import nodes
+
+    async def fake(system, user):
+        # 模拟真实 LLM 把出发地同时塞进 city 和 origin
+        return {"city": "广州", "origin": "广州"}
+
+    monkeypatch.setattr(nodes, "chat_json", fake)
+    st = {"messages": [HumanMessage(content="从广州走")],
+          "brief": PlanningBrief(city="深圳", days=3)}
+    out = asyncio.run(nodes.extract_brief(st))
+    assert out["brief"].city == "深圳"
+    assert out["brief"].origin == "广州"
+
+
 def test_pending_origin_question_slots_to_origin():
     """用户在回答"从哪个城市出发?"时只回一个城市名 → 填 origin，不动 city。"""
     msgs = [HumanMessage(content="我想去拉萨玩3天"),
@@ -185,3 +216,68 @@ def test_poi_list_fallback_has_more_than_score():
     assert "鼓浪屿风景名胜区" in text and "4.9分" in text
     assert "思明区鼓浪屿街道" in text
     assert "想细讲哪一个" in text
+
+
+# ---------- 2026-12-20：答"明天"后不重问日期 / 答"广州"不覆盖深圳 ----------
+
+def test_bare_city_answer_moves_even_if_llm_fills_origin_too():
+    """deepseek 有时把"广州"同时填进 city 和 origin，旧逻辑要求
+    patch.origin is None 才搬运，结果广州覆盖了深圳。"""
+    msgs = [HumanMessage(content="我想去深圳玩3天"),
+            AIMessage(content="从哪个城市走？"),
+            HumanMessage(content="广州")]
+    patch = _patch(city="广州", origin="广州")
+    _slot_pending_answer(patch, "广州", msgs)
+    assert patch.origin == "广州"
+    assert patch.city is None
+
+
+def test_tomorrow_answer_only_asks_origin_next(monkeypatch):
+    """"明天"要抽成具体日期；日期已答后追问只剩"从哪个城市走？"。"""
+    import asyncio
+    from datetime import date, timedelta
+
+    from app.graph import nodes
+
+    async def fake(system, user):
+        return {}  # 模拟 LLM 没把"明天"换算成日期
+
+    monkeypatch.setattr(nodes, "chat_json", fake)
+    st = {"messages": [HumanMessage(content="我想去深圳玩3天"),
+                       AIMessage(content="哪天出发、从哪个城市走？"),
+                       HumanMessage(content="明天")],
+          "brief": PlanningBrief(city="深圳", days=3,
+                                 party={"adults": 2}, budget=5000)}
+    out = asyncio.run(nodes.extract_brief(st))
+    assert out["brief"].date_start == date.today() + timedelta(days=1)
+    nxt = nodes.ask_missing({"brief": out["brief"], "asked_extras": [],
+                             "ask_attempts": {"date_start": 1, "origin": 1}})
+    text = nxt["messages"][0].content
+    assert text == "从哪个城市走？"
+
+
+def test_answer_guangzhou_keeps_shenzhen_then_asks_shenzhen(monkeypatch):
+    """整段复现截图：明天 → 广州，目的地仍是深圳，追问"到深圳…"。"""
+    import asyncio
+
+    from app.graph import nodes
+
+    async def fake(system, user):
+        return {"city": "广州", "origin": "广州"}
+
+    monkeypatch.setattr(nodes, "chat_json", fake)
+    brief = PlanningBrief(city="深圳", days=3, party={"adults": 2}, budget=5000,
+                          date_start=__import__("datetime").date(2026, 12, 21))
+    st = {"messages": [HumanMessage(content="我想去深圳玩3天"),
+                       AIMessage(content="哪天出发、从哪个城市走？"),
+                       HumanMessage(content="明天"),
+                       AIMessage(content="从哪个城市走？"),
+                       HumanMessage(content="广州")],
+          "brief": brief}
+    out = asyncio.run(nodes.extract_brief(st))
+    assert out["brief"].city == "深圳"
+    assert out["brief"].origin == "广州"
+    nxt = nodes.ask_missing({"brief": out["brief"], "asked_extras": [],
+                             "ask_attempts": {"date_start": 1, "origin": 1}})
+    text = nxt["messages"][0].content
+    assert "到深圳坐高铁" in text and "广州" not in text

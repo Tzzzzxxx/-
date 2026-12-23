@@ -37,12 +37,41 @@ class DayPlan(BaseModel):
     weather: Weather | None = None
     blocks: list[Block]
     warnings: list[str] = []
+    # 当晚住哪。不进 Block：Block 占白天时间轴，酒店不占时间，
+    # 混进去会被渲染成"19:00-20:00 的景点"并挤掉一个景点位。
+    # 和 Block 同一条铁律：只存 id，展示值回查事实层。
+    lodging_poi_id: str | None = None
+
+
+class CostBreakdown(BaseModel):
+    """费用明细。展示层直接用它，不要再自己乘人数。
+
+    口径（2026-11-15 统一定义，之前 sum(price_avg) 按一人算，3 人出行严重低估）：
+      tickets / meals 已经是**总价**（人均单价 × 人数），不是人均；
+      intercity 是用户口述的大交通，不乘人数；
+      excluded 列出没算进来的项——住宿恒在其中（没有可靠数据源，
+              静默省略会让预算看起来比实际宽裕得多）。
+    """
+    party_size: int
+    tickets: float | None = None     # 门票合计（已知价格的景点）
+    meals: float | None = None       # 餐饮合计（午/晚餐人均 × 人数）
+    lodging: float | None = None     # 住宿合计；高德不提供房价，当前恒为 None
+    lodging_cap: float | None = None # 每间夜预算 = (预算 − 已知花费) ÷ 间夜数，纯计算值
+    intercity: float | None = None   # 大交通（用户口述）
+    total: float | None = None       # 以上已知项之和
+    budget: float | None = None
+    over: float | None = None        # 超出预算的金额；None = 没超或无法判断
+    excluded: list[str] = []
 
 
 class TripPlan(BaseModel):
     version: int = 1
+    # 被替换/去掉过的点。候选池挑替补时要排除它们，否则旧点回流后靠评分
+    # 再次胜出，会和新点来回切换（"换个博物馆"永远在两个馆之间打转）。
+    retired_poi_ids: list[str] = []
     brief_snapshot: PlanningBrief  # 生成时的约束快照，用于增量修改时 diff
     days: list[DayPlan]
     alternates: list[AlternateItem] = []
     sources: list[SourceRef] = []
-    estimated_cost: float | None = None
+    estimated_cost: float | None = None   # 总价（门票+餐饮+大交通，已乘人数）
+    cost: CostBreakdown | None = None     # 同一笔钱的分项与预算比对

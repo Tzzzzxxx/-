@@ -8,8 +8,10 @@ from __future__ import annotations
 from langgraph.graph import END, START, StateGraph
 
 from app.graph.nodes import (
+    MAX_ASK_ATTEMPTS,
     ask_missing,
     chitchat_reply,
+    clarify_reply,
     classify_intent,
     compose,
     explain,
@@ -41,7 +43,9 @@ def route_entry(state: dict) -> str:
         if brief.missing_critical():
             return "extract_brief"
         asked = set(state.get("asked_extras") or [])
+        attempts = state.get("ask_attempts") or {}
         if any(getattr(brief, k) is None and k not in asked
+               and attempts.get(k, 0) < MAX_ASK_ATTEMPTS
                for k in ("origin", "intercity", "transport")):
             return "extract_brief"
     return "resolve_reference"
@@ -52,6 +56,7 @@ def build_graph():
     g.add_node("resolve_reference", resolve_reference)
     g.add_node("classify_intent", classify_intent)
     g.add_node("chitchat_reply", chitchat_reply)
+    g.add_node("clarify_reply", clarify_reply)
     g.add_node("extract_brief", extract_brief)
     g.add_node("recall_memory", recall_memory)
     g.add_node("ask_missing", ask_missing)
@@ -72,11 +77,13 @@ def build_graph():
     g.add_edge("resolve_reference", "classify_intent")
     g.add_conditional_edges(
         "classify_intent", route_after_classify,
-        {"chitchat_reply": "chitchat_reply", "explain": "explain",
+        {"chitchat_reply": "chitchat_reply", "clarify_reply": "clarify_reply",
+         "explain": "explain",
          "search_reply": "search_reply",
          "extract_brief": "extract_brief", "patch_plan": "patch_plan"},
     )
     g.add_edge("chitchat_reply", END)
+    g.add_edge("clarify_reply", END)
     g.add_edge("search_reply", END)
     g.add_edge("extract_brief", "recall_memory")
     # 条件边映射表显式写全——route 返回的字符串只能是这两处，写错立即暴露
@@ -91,10 +98,11 @@ def build_graph():
     g.add_edge("compose", "remember")
     g.add_edge("remember", END)
     # 增量修改的逃生口：patch 失败但识别出重规划意图 → 回 extract 重走新生成；
-    # 咨询/讲解类问题 → explain（只准讲事实）
+    # 咨询/讲解类问题 → explain（只准讲事实）；改失败 → 直接收尾，不进 compose
     g.add_conditional_edges(
         "patch_plan",
         route_after_patch,
-        {"compose": "compose", "extract_brief": "extract_brief", "explain": "explain"},
+        {"compose": "compose", "extract_brief": "extract_brief",
+         "explain": "explain", "end": END},
     )
     return g.compile()

@@ -26,7 +26,11 @@ class Session:
     gather_meta: dict = field(default_factory=dict)       # adcode/center/weathers
     sources: list = field(default_factory=list)
     stage: str = "new"                                    # new|clarify|done|modify
-    asked_extras: list = field(default_factory=list)      # 已追问过的软性项 key
+    asked_extras: list = field(default_factory=list)      # 已了结的软性项 key（答了/放弃/重问用尽）
+    ask_attempts: dict = field(default_factory=dict)     # 每个槽位已追问次数
+    pending_asks: list = field(default_factory=list)     # 上一句追问覆盖、还等回答的槽位
+    last_focus: str | None = None                        # 最近一次增量修改动过的点（poi_id）
+    pending_search: dict | None = None                   # search_reply 追问城市时的待查对象 {keywords, question}
 
 
 _STORE: dict[str, Session] = {}

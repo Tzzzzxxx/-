@@ -1,0 +1,82 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>05 困难与解决 ②</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>改一句话全篇跟着动，账还算不明白</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'column', gap: 12 }}>
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>① 改一处，乱一片</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>换个景点，<br />其他时段也重排</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>增量修改</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>说“第一天上午换个博物馆”，其他时段也被重排；说“再换一个”，总在两个馆之间来回切。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>修改走的是整单重排，候选池没排除换过的点；晚上换餐厅还会撞上没有空档。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>只重排命中的时段；换过的点记下来不再回去；晚上换餐厅就补排晚餐、回退到最近的餐厅。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>② “这个”指错店</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>改的是上一轮<br />那家店</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>指代与记忆</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>说“把这个餐厅换掉”，系统换的是更早之前的结果；新会话里没头没尾说“换个博物馆”，系统反问城市。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>对话没有记住“当前焦点”，指代只能靠猜；上下文不足时也不澄清。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>记住最近一次操作的焦点，指代优先指向它；缺城市等关键信息时先问清再查，不瞎猜。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ height: 140, flexDirection: 'row', gap: 14, background: '#FFFFFF', border: '1px solid #D6DCE5', borderRadius: 12, padding: '10px 16px' }}>
+            <Box style={{ width: 190, flexDirection: 'column', gap: 4, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 14, color: '#1E4FA8', fontWeight: 'bold' }}>③ 费用永远对不上</Text>
+                <Text style={{ fontSize: 19, fontWeight: 'bold', color: '#0E3F8C', lineHeight: 1.35 }}>预算给得足，<br />花费却低得离谱</Text>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8' }}>预算与费用口径</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#D9534F', fontWeight: 'bold' }}>看到的问题</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>预算明明给得够，预计花费却低得离谱；同一张费用卡前面写含门票、后面又写未含门票。</Text>
+            </Box>
+            <Box style={{ flex: 1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#8B97A8', fontWeight: 'bold' }}>根因</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>住宿和大交通没被算进来，各处口径各算各的，数字前后打架。</Text>
+            </Box>
+            <Box style={{ flex: 1.1, flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+                <Text style={{ fontSize: 12.5, color: '#1E4FA8', fontWeight: 'bold' }}>怎么改</Text>
+                <Text style={{ fontSize: 14.5, color: '#1A2230', lineHeight: 1.45 }}>口径拆成“已计入 / 待核实”；住宿给每间夜参考价，房价与票价可手填；查不到就写“无数据”，不编。</Text>
+            </Box>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#E8EFF8', borderLeft: '5px solid #0E3F8C', borderRadius: 8, padding: '8px 20px', flexDirection: 'column', gap: 3, justifyContent: 'center' }}>
+            <Text style={{ fontSize: 17, color: '#0E3F8C', fontWeight: 'bold', lineHeight: 1.4 }}>这些修复都有回归测试守着：每修一个坑补一条用例，同样的错不会再犯第二次。</Text>
+            <Text style={{ fontSize: 15, color: '#1A2230', lineHeight: 1.4 }}>原则只有一条：不知道就写不知道，不编数字。</Text>
+        </Box>
+
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>09 / 15</Text>
+    </Box>
+</Slide>

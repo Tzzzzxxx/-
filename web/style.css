@@ -80,7 +80,28 @@ body {
 }
 
 /* 欢迎态 */
-.welcome { padding-top: 6vh; }
+.welcome { padding-top: 1.5vh; }
+.intro { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 22px; }
+.intro .avatar {
+  width: 34px; height: 34px; border-radius: 10px; flex: none;
+  display: grid; place-items: center; background: var(--brand); color: #fff;
+  font-size: 12px; font-weight: 600; letter-spacing: .3px;
+}
+.intro .body { flex: 1; min-width: 0; }
+.intro .name { font-size: 12.5px; color: var(--ink-2); margin-bottom: 5px; }
+.intro .name b { color: var(--ink); font-weight: 600; margin-right: 6px; }
+.intro .name span { color: var(--ink-3); }
+.intro .bubble {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 5px 16px 16px 16px; padding: 12px 15px;
+  font-size: 13.5px; line-height: 1.75; color: var(--ink);
+}
+.intro .bubble strong { color: var(--brand-ink); font-weight: 600; }
+.intro .caps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.intro .cap {
+  font-size: 11.5px; line-height: 1.5; color: var(--ink-2);
+  background: var(--sunken); padding: 2px 9px; border-radius: 999px;
+}
 .welcome h1 {
   font-size: 30px; font-weight: 500; letter-spacing: -.6px; line-height: 1.35;
   margin-bottom: 8px;
@@ -246,6 +267,42 @@ body {
   border: 1px dashed var(--warn); color: var(--warn); font-size: 12px;
   padding: 6px 12px; border-radius: var(--r-md); margin-bottom: 10px;
 }
+
+/* 当晚住宿：不占时间轴，所以不画在 slot 里，单独一条 */
+.day-lodge {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+  margin: 2px 0 4px; padding: 8px 12px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--r-md); font-size: 12.5px;
+}
+.day-lodge .lodge-k {
+  color: var(--ink-3); font-size: 11px; letter-spacing: .04em;
+}
+.day-lodge .lodge-n { color: var(--ink); font-weight: 600; }
+.day-lodge .lodge-t {
+  color: var(--ink-3); font-size: 11px; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: 999px;
+}
+.day-lodge .lodge-p { color: var(--ink-2); }
+.day-lodge .lodge-p.na { color: var(--warn); }
+.day-lodge .lodge-a { color: var(--ink-3); font-size: 11.5px; }
+.day-lodge .lodge-src {
+  color: var(--ink-3); font-size: 10.5px; padding: 1px 6px;
+  border: 1px solid var(--line); border-radius: 999px;
+}
+.day-lodge .lodge-edit,
+.day-lodge .lodge-est,
+.day-lodge .lodge-map {
+  padding: 2px 9px; font-size: 11px; cursor: pointer;
+  color: var(--ink-2); background: transparent; font-family: inherit;
+  border: 1px solid var(--line); border-radius: 999px; text-decoration: none;
+}
+.day-lodge .lodge-edit { margin-left: auto; }
+.day-lodge .lodge-edit:hover,
+.day-lodge .lodge-est:hover,
+.day-lodge .lodge-map:hover { color: var(--brand); border-color: var(--brand); }
+/* 大交通票价行：放在封面下方、天数列表上方，和每天住宿行同一套视觉 */
+.route-lodge { margin: -8px 0 20px; }
 
 /* 时间轴 + POI 卡 */
 .slot { position: relative; padding-left: 24px; margin-bottom: 9px; }

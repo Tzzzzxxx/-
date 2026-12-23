@@ -105,6 +105,33 @@ def test_route_entry_slot_filling_still_bypasses():
                         "stage": "new", "asked_extras": []}) == "resolve_reference"
 
 
+def test_entry_stage_keeps_clarify():
+    """API 入口必须保留 clarify，否则 route_entry 的 bypass 是死代码。
+
+    2026-11-16 真机 bug：第三轮"到了打车"被当成寒暄回"路上注意安全"。
+    根因是 _entry_stage 恒返回 new——route_entry 第二道判断是
+    "缺项且没问过"，问过就放行，可用户还没答，于是短回答落到分类器。
+    """
+    from app.api.chat import _entry_stage
+    from app.store.sessions import Session
+
+    waiting = Session(session_id="t1")
+    waiting.brief = PlanningBrief(city="西安", days=3, origin="郑州",
+                                  intercity="rail")   # transport 已问、还没答
+    waiting.asked_extras = ["party", "budget", "date_start", "origin",
+                            "intercity", "transport"]
+    waiting.stage = "clarify"
+    assert _entry_stage(waiting) == "clarify"
+
+    # 有 plan 之后即使在 clarify 残留值上，也必须走增量修改，不能回抽取
+    waiting.plan = object()
+    assert _entry_stage(waiting) == "modify"
+
+    # 首轮没有 clarify 标记 → 仍交给分类器（"你好"不该被抽成需求）
+    fresh = Session(session_id="t2")
+    assert _entry_stage(fresh) == "new"
+
+
 @pytest.mark.anyio
 async def test_chitchat_reply_fallback():
     """寒暄回复 LLM 失败 → 固定文案兜底，会话状态放回可继续规划。"""
@@ -112,6 +139,50 @@ async def test_chitchat_reply_fallback():
                                 "plan": None})
     assert out["messages"][0].content
     assert out["stage"] == "new"
+
+
+@pytest.mark.anyio
+async def test_greeting_reply_is_canonical_without_llm(monkeypatch):
+    """打招呼必须给固定开场白：问候 + 自报家门 + 能做什么 + 引导说需求，不调 LLM。"""
+    async def boom(system, user):
+        raise AssertionError("打招呼不应触发 LLM 调用")
+
+    monkeypatch.setattr(nodes, "chat_json", boom)
+    out = await chitchat_reply({"messages": [HumanMessage(content="你好")],
+                                "plan": None})
+    text = out["messages"][0].content
+    assert text.startswith("你好")
+    assert "Trip Agent" in text
+    assert "行程规划助手" in text
+    assert "想去哪座城市" in text
+    assert out["stage"] == "new"
+
+
+@pytest.mark.anyio
+async def test_identity_reply_introduces_self_without_llm(monkeypatch):
+    """身份提问（你是谁 / 你能干什么）返回固定自我介绍，口径稳定、不调 LLM。"""
+    async def boom(system, user):
+        raise AssertionError("身份提问不应触发 LLM 调用")
+
+    monkeypatch.setattr(nodes, "chat_json", boom)
+    for q in ("你是谁", "你是什么模型，你能干什么", "介绍一下你自己"):
+        out = await chitchat_reply({"messages": [HumanMessage(content=q)],
+                                    "plan": None})
+        text = out["messages"][0].content
+        assert "Trip Agent" in text and "能帮你" in text
+        assert out["stage"] == "new"
+
+
+@pytest.mark.anyio
+async def test_other_chitchat_uses_llm_reply(monkeypatch):
+    """道谢/告别等非模板闲聊走 LLM，并采用其回复。"""
+    async def fake_chat_json(system, user):
+        return {"reply": "不客气，有出行计划随时告诉我。"}
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    out = await chitchat_reply({"messages": [HumanMessage(content="谢谢")],
+                                "plan": None})
+    assert out["messages"][0].content == "不客气，有出行计划随时告诉我。"
 
 
 # ---------- search_ask：查计划外信息并介绍（2026-10-30 用户实测缺口） ----------
@@ -283,3 +354,79 @@ async def test_explain_fallback_targets_named_poi(monkeypatch):
     text = out["messages"][0].content
     assert "鼓浪屿风景名胜区" in text and "第1天" in text
     assert "厦门博物馆" not in text   # 不再全程概述
+
+
+# ---------- 2026-12-21 截图：空会话指代被反问"查哪个城市" ----------
+
+@pytest.mark.anyio
+async def test_empty_session_deictic_poi_asks_name_not_city(monkeypatch):
+    """空会话发「这个餐厅有什么招牌菜」没有可指对象：直接澄清并让用户说全名，
+    不能回「查哪个城市的？」。"""
+    async def must_not_call(system, user):
+        raise AssertionError("有指代但无上下文，澄清守卫应在 LLM 之前生效")
+
+    from app.graph.nodes import clarify_reply
+    monkeypatch.setattr(nodes, "chat_json", must_not_call)
+    st = {"messages": [HumanMessage(content="这个餐厅有什么招牌菜")],
+          "brief": PlanningBrief()}
+    out = await classify_intent(st)
+    assert out["intent"] == "clarify_ref"
+    assert route_after_classify({**out, "plan": None}) == "clarify_reply"
+    r = await clarify_reply(st)
+    text = r["messages"][0].content
+    assert "哪一家" in text and "哪个城市" not in text
+    assert "全名" in text
+
+
+@pytest.mark.anyio
+async def test_named_restaurant_without_city_prompts_city_and_remembers(monkeypatch):
+    """「介绍下鼓楼清真餐厅」没说城市：点名问城市，并把待查对象记进 pending_search。"""
+    async def fake_chat_json(system, user):
+        assert "搜索查询构造器" in system
+        return {"city": None, "keywords": ["鼓楼清真餐厅"]}
+
+    async def must_not_search(*a, **k):
+        raise AssertionError("没城市不能查高德")
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", must_not_search)
+    out = await search_reply({"messages": [HumanMessage(content="介绍下鼓楼清真餐厅")],
+                              "brief": PlanningBrief()})
+    text = out["messages"][0].content
+    assert "鼓楼清真餐厅" in text and "哪个城市" in text
+    assert out["pending_search"]["keywords"] == ["鼓楼清真餐厅"]
+
+
+@pytest.mark.anyio
+async def test_city_answer_continues_pending_search(monkeypatch):
+    """上一轮问城市、用户只回「西安」：接着查鼓楼清真餐厅，不泛搜景点。"""
+    async def fake_chat_json(system, user):
+        if "搜索查询构造器" in system:
+            return {"city": None, "keywords": ["景点"]}   # 抽取器没认出城市/新词
+        return {"intro": "西安鼓楼清真餐厅评分4.6，人均68元。"}
+
+    async def fake_search(city, keywords, **kw):
+        assert city == "西安" and keywords == ["鼓楼清真餐厅"]
+        return [_mk_poi("鼓楼清真餐厅", 4.6, price=68)]
+
+    monkeypatch.setattr(nodes, "chat_json", fake_chat_json)
+    monkeypatch.setattr(nodes, "search_poi", fake_search)
+    st = {"messages": [HumanMessage(content="西安")], "brief": PlanningBrief(),
+          "pending_search": {"keywords": ["鼓楼清真餐厅"],
+                             "question": "介绍下鼓楼清真餐厅"}}
+    out = await search_reply(st)
+    assert "鼓楼清真餐厅" in out["messages"][0].content
+    assert out.get("pending_search") is None
+
+
+@pytest.mark.anyio
+async def test_city_reply_with_pending_goes_search_ask(monkeypatch):
+    """pending_search 时回城市名直接接 search_reply，不再让分类器当新旅行需求。"""
+    async def must_not_call(system, user):
+        raise AssertionError("pending_search 时回城市不该再调分类 LLM")
+
+    monkeypatch.setattr(nodes, "chat_json", must_not_call)
+    out = await classify_intent({"messages": [HumanMessage(content="西安")],
+                                 "brief": PlanningBrief(),
+                                 "pending_search": {"keywords": ["鼓楼清真餐厅"]}})
+    assert out["intent"] == "search_ask"

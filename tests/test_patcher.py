@@ -265,3 +265,230 @@ class TestGraphEntry:
         assert new_plan.version == 2
         assert dumps(new_plan.days[0]) == before_day1
         assert "D" not in [b.poi_id for b in new_plan.days[1].blocks]
+
+
+# ---------- 按时段/类别替换（2026-11-16 真机 bug："第二天中午换个餐厅"被回"改不了"） ----------
+
+def _facts_with_spare():
+    f = dict(FACTS)
+    f["L2"] = make_poi("L2", "子午路张记肉夹馍", "restaurant", 108.91, 34.25)
+    return f
+
+
+def test_classify_slot_replace_without_poi_name():
+    """只说时段和类别、不点名，也要能解析成 replace 的目标描述。"""
+    op = classify_regex("第二天中午换个餐厅")
+    assert (op.op, op.day, op.slot, op.category) == ("replace", 2, "中午", "餐厅")
+    op2 = classify_regex("第二天换个博物馆")
+    assert (op2.op, op2.day, op2.slot, op2.category) == ("replace", 2, None, "博物馆")
+    # 点名替换的老路子不受影响
+    assert classify_regex("把回民街换成大唐不夜城").poi_name == "回民街"
+
+
+def test_replace_by_slot_picks_spare_of_same_category():
+    """第二天 11:40 的餐厅 → 按"中午+餐厅"定位，换成一个还没排过的餐厅。"""
+    t = __import__("datetime").time
+    plan = make_plan(day2_blocks=[
+        Block(start=t(9, 30), end=t(11, 0), poi_id="C", travel_from_prev=None,
+              reason="顺路"),
+        Block(start=t(11, 40), end=t(12, 40), poi_id="L", travel_from_prev=leg(minutes=15),
+              reason="就近用餐"),
+    ])
+    facts = _facts_with_spare()
+    op = classify_regex("第二天中午换个餐厅")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    assert new_plan.version == 2
+    lunch = new_plan.days[1].blocks[1]
+    assert lunch.poi_id == "L2"
+    assert lunch.reason == ""          # 理由清空，交给 compose 只重写这一块
+    assert new_plan.days[0].blocks[0].poi_id == "A"   # 另一天没动
+
+
+def test_replace_by_slot_without_spare_reports_clear_error():
+    """候选里没有同类替补 → 明确说没有，不硬塞一个景点当餐厅。"""
+    t = __import__("datetime").time
+    plan = make_plan(day2_blocks=[
+        Block(start=t(11, 40), end=t(12, 40), poi_id="L", travel_from_prev=None,
+              reason="就近用餐"),
+    ])
+    op = classify_regex("第二天中午换个餐厅")
+    with pytest.raises(PatchError, match="没有别的餐厅"):
+        asyncio.run(apply_patch(plan, op, FACTS, route_fn=fake_route))
+
+
+def test_replace_by_slot_no_block_in_that_window():
+    """第二天中午那个窗口里没有任何安排 → 说清"第2天中午没有安排"，而不是"没说清"。"""
+    t = __import__("datetime").time
+    plan = make_plan(day2_blocks=[
+        Block(start=t(9, 30), end=t(10, 30), poi_id="C", travel_from_prev=None,
+              reason="顺路"),
+        Block(start=t(15, 30), end=t(16, 30), poi_id="D", travel_from_prev=leg(),
+              reason="下午"),
+    ])
+    op = classify_regex("第二天中午换个餐厅")
+    with pytest.raises(PatchError, match="第2天中午没有安排"):
+        asyncio.run(apply_patch(plan, op, FACTS, route_fn=fake_route))
+
+
+def test_replace_by_category_without_slot_changes_a_sight():
+    """"第二天换个博物馆"：类别是想换成的，被换掉的是当天那个景点。"""
+    t = __import__("datetime").time
+    plan = make_plan(day2_blocks=[
+        Block(start=t(9, 30), end=t(11, 0), poi_id="C", travel_from_prev=None,
+              reason="顺路"),
+        Block(start=t(11, 40), end=t(12, 40), poi_id="L2", travel_from_prev=leg(),
+              reason="用餐"),
+    ])
+    facts = _facts_with_spare()
+    facts["M"] = make_poi("M", "珠海博物馆", "museum", 108.96, 34.21)
+    op = classify_regex("第二天换个博物馆")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    new_id = new_plan.days[1].blocks[0].poi_id
+    assert facts[new_id].category == "museum" and new_id != "C"   # 景点换成了博物馆
+    assert new_plan.days[1].blocks[1].poi_id == "L2"     # 那顿饭没动
+
+
+def test_route_after_patch_failed_ends():
+    """改失败必须直接收尾，不能进 compose 吐出"已更新至 vN"。"""
+    from app.graph.nodes import route_after_patch
+    assert route_after_patch({"patch_failed": True}) == "end"
+    assert route_after_patch({}) == "compose"
+    assert route_after_patch({"patch_failed": True, "replan": True}) == "extract_brief"
+
+
+def test_repeated_category_replace_walks_candidates_without_cycling():
+    """"第一天换个博物馆"连说多次：换掉的旧点必须进 retired，不能两点打转。"""
+    facts = dict(FACTS)
+    for pid, name, rating in (("G", "陕西历史博物馆", 4.9),
+                              ("H", "碑林博物馆", 4.8)):
+        facts[pid] = make_poi(pid, name, "museum", 108.94, 34.25).model_copy(
+            update={"rating": rating})
+    plan = make_plan()
+    seen = [plan.days[0].blocks[0].poi_id]
+    # 初始 A（museum）→ 按评分/候选顺序依次换：G → H → F
+    for _ in range(3):
+        op = classify_regex("第一天换个博物馆")
+        plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+        seen.append(plan.days[0].blocks[0].poi_id)
+    assert seen == ["A", "G", "H", "F"]
+    # 候选耗尽 → 明确说没有更多可选，不能回卷到已换过的 A
+    with pytest.raises(PatchError) as ei:
+        asyncio.run(apply_patch(plan, classify_regex("第一天换个博物馆"), facts,
+                                route_fn=fake_route))
+    assert "没有更多可选" in str(ei.value)
+
+
+def test_removed_poi_not_picked_back_as_replacement():
+    """去掉的点也进 retired：再说“换个博物馆”不会把它挑回来。"""
+    facts = dict(FACTS)
+    facts["G"] = make_poi("G", "陕西历史博物馆", "museum", 108.94, 34.25).model_copy(
+        update={"rating": 4.9})
+    plan = make_plan()
+    plan = asyncio.run(apply_patch(
+        plan, classify_regex("第一天去掉秦始皇帝陵博物院"), facts,
+        route_fn=fake_route))
+    plan = asyncio.run(apply_patch(
+        plan, classify_regex("第一天换个博物馆"), facts, route_fn=fake_route))
+    ids = [b.poi_id for b in plan.days[0].blocks]
+    assert "A" not in ids
+    assert "G" in ids                     # 挑的是新的博物馆，不是刚删掉的 A
+    assert "A" in plan.retired_poi_ids
+
+
+def test_evening_dinner_at_17_is_replaceable():
+    """截图回归：“第一天晚上换个餐厅”时晚餐排在 17:00 也算晚上，能换。"""
+    t = __import__("datetime").time
+    plan = make_plan()
+    plan.days[0].blocks = [
+        Block(start=t(9, 0), end=t(11, 0), poi_id="A", travel_from_prev=None, reason=""),
+        Block(start=t(15, 0), end=t(16, 30), poi_id="B", travel_from_prev=leg(), reason=""),
+        Block(start=t(17, 0), end=t(18, 0), poi_id="L", travel_from_prev=leg(), reason=""),
+    ]
+    facts = _facts_with_spare()
+    op = classify_regex("第一天晚上换个餐厅")
+    assert (op.day, op.slot, op.category) == (1, "晚上", "餐厅")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    ids = [b.poi_id for b in new_plan.days[0].blocks]
+    assert ids[2] == "L2" and "L" not in ids
+    assert new_plan.retired_poi_ids == ["L"]
+
+
+def test_bare_day_without_target_gives_actionable_hint():
+    """只说“第一天”没说改哪段：提示说清哪一段，而不是“没说清第几天”。"""
+    from app.services.patcher import PatchOp
+    op = PatchOp(op="replace", day=1, slot=None, category=None)
+    with pytest.raises(PatchError) as ei:
+        asyncio.run(apply_patch(make_plan(), op, _facts_with_spare(),
+                                route_fn=fake_route))
+    assert "哪一段" in str(ei.value) and "第几天" not in str(ei.value)
+
+
+# ---------- 2026-12-21：当天没有晚餐块时「晚上换个餐厅」的兜底 ----------
+
+def test_evening_replace_falls_back_to_only_restaurant_of_day():
+    """真机回归：第1天 15:00 就结束、只有 11:30 午餐餐厅；「晚上换个餐厅」
+    不再回「没有安排餐厅」，而是换掉当天唯一那家并说明换的是哪一段。"""
+    from app.graph.nodes import _patch_summary
+    facts = _facts_with_spare()
+    plan = make_plan()                       # day1: A 09:00 / L 11:30 / B 13:00
+    op = classify_regex("第一天晚上换个餐厅")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    assert new_plan.days[0].blocks[1].poi_id == "L2"
+    assert "L" in new_plan.retired_poi_ids
+    note = _patch_summary(plan, new_plan, facts, op)
+    assert "晚上没有单独安排" in note and "11:30" in note
+
+
+def test_evening_window_accepts_dinner_starting_16_40():
+    """scheduler 的晚餐最早 16:30 起排：16:40 开始的晚餐块必须算「晚上」，能换。"""
+    t = __import__("datetime").time
+    facts = _facts_with_spare()
+    facts["L3"] = make_poi("L3", "洒金桥小吃店", "restaurant", 108.89, 34.27)
+    plan = make_plan()
+    plan.days[0].blocks.append(
+        Block(start=t(16, 40), end=t(17, 40), poi_id="L2",
+              travel_from_prev=leg(), reason="晚餐"))
+    op = classify_regex("第一天晚上换个餐厅")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    ids = [b.poi_id for b in new_plan.days[0].blocks]
+    assert ids[-1] == "L3" and "L2" not in ids
+
+
+# ---------- 2026-12-21：「再换个」解析 & reflow 压早晚餐后仍能定位 ----------
+
+def test_classify_zai_replace_keeps_day_slot_category():
+    """连着换时多了个「再」：「第一天晚上再换个餐厅」仍要解析出 day/slot/category，
+    不能落到 LLM 把 day 抽丢、回「没说清要替换第几天」。"""
+    op = classify_regex("第一天晚上再换个餐厅")
+    assert (op.op, op.day, op.slot, op.category) == ("replace", 1, "晚上", "餐厅")
+    op2 = classify_regex("把回民街再换成大唐不夜城")
+    assert op2.op == "replace" and op2.poi_name == "回民街"
+    assert op2.to_before_name == "大唐不夜城"
+
+
+def test_evening_replace_picks_later_restaurant_and_reflow_restores_dinner_floor():
+    """截图回归：第1天两家餐厅 12:40 / 15:54（旧 reflow 把 16:58 的晚餐压早），
+    「晚上再换个餐厅」→ 挑离晚上窗口最近的 15:54 那家，不是午餐；重排后
+    新晚餐回到 16:30 之后，且回复说明换的是哪一段。"""
+    from app.graph.nodes import _patch_summary
+    t = __import__("datetime").time
+    facts = _facts_with_spare()
+    facts["L3"] = make_poi("L3", "洒金桥小吃店", "restaurant", 108.89, 34.27)
+    plan = make_plan()
+    plan.days[0].blocks = [
+        Block(start=t(9, 0), end=t(11, 0), poi_id="A",
+              travel_from_prev=None, reason="博物馆"),
+        Block(start=t(12, 40), end=t(13, 40), poi_id="L",
+              travel_from_prev=leg(), reason="午餐"),
+        Block(start=t(15, 54), end=t(16, 54), poi_id="L2",
+              travel_from_prev=leg(minutes=28), reason="晚餐"),
+    ]
+    op = classify_regex("第一天晚上再换个餐厅")
+    new_plan = asyncio.run(apply_patch(plan, op, facts, route_fn=fake_route))
+    ids = [b.poi_id for b in new_plan.days[0].blocks]
+    assert ids == ["A", "L", "L3"]
+    assert "L2" in new_plan.retired_poi_ids
+    new_dinner = new_plan.days[0].blocks[2]
+    assert (new_dinner.start.hour, new_dinner.start.minute) >= (16, 30)
+    note = _patch_summary(plan, new_plan, facts, op)
+    assert "晚上没有单独安排" in note and "15:54" in note

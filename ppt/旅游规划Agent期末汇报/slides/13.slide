@@ -1,0 +1,49 @@
+<Slide style={{ width: 1280, height: 720, background: '#FFFFFF', padding: 0, position: 'relative' }}>
+    <Box style={{ position: 'absolute', top: 0, left: 0, width: 1280, height: 8, background: '#0E3F8C' }} />
+    <Box style={{ position: 'absolute', left: 40, top: 26, width: 1200, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+        <Box style={{ padding: '6px 14px', background: '#E8EFF8', borderRadius: 6 }}>
+            <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>06 讨论</Text>
+        </Box>
+        <Text style={{ fontSize: 32, fontWeight: 'bold', color: '#0E3F8C' }}>讨论：架构约束的收益，以及我们还没做到的地方</Text>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 104, width: 1200, height: 528, flexDirection: 'row', gap: 16 }}>
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12 }}>
+            <Box style={{ padding: '4px 12px', background: '#E8EFF8', borderRadius: 999, width: 96 }}>
+                <Text style={{ fontSize: 15, color: '#1E4FA8', fontWeight: 'bold' }}>收益</Text>
+            </Box>
+            <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>把幻觉变成结构上不可能</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 行程里的时间、价格、地址全部来自事实表，不是模型写出来的</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 每个落选景点都带一句原因，为什么没选它说得清</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 关键权重可热调，改一处参数就能看到约束满足率的变化</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 天气不可用时走降级路径，行程仍能生成</Text>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#F7F9FC', border: '1px solid #D6DCE5', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12 }}>
+            <Box style={{ padding: '4px 12px', background: '#FBECEC', borderRadius: 999, width: 140 }}>
+                <Text style={{ fontSize: 15, color: '#D9534F', fontWeight: 'bold' }}>局限 · 主动报告</Text>
+            </Box>
+            <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#D9534F' }}>指标满分，不等于问题做完</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 各场景分桶全是满分：用例已饱和，再测也看不出差别</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 预算硬过滤关掉后结果不变：现有用例没走到预算边界</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 长尾延迟由外部地图查询和大模型调用主导，不是本地算得慢</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 结果表用 DeepSeek，消融与调优为离线 mock，环境未统一</Text>
+        </Box>
+
+        <Box style={{ flex: 1, background: '#F0F5FC', border: '1px solid #3D7BD9', borderRadius: 12, padding: '20px 22px', flexDirection: 'column', gap: 12 }}>
+            <Box style={{ padding: '4px 12px', background: '#0E3F8C', borderRadius: 999, width: 108 }}>
+                <Text style={{ fontSize: 15, color: '#FFFFFF', fontWeight: 'bold' }}>下一步</Text>
+            </Box>
+            <Text style={{ fontSize: 23, fontWeight: 'bold', color: '#0E3F8C' }}>让评测继续有区分度</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 补难例：预算边界、多轮改口、应当拒答的问题</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 加缓存与并发，把长尾延迟压下去</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 引入第二评分员或 LLM-as-judge 做交叉验证</Text>
+            <Text style={{ fontSize: 18, color: '#1A2230', lineHeight: 1.62 }}>• 从单个城市短途扩到多城市、多日行程</Text>
+        </Box>
+    </Box>
+
+    <Box style={{ position: 'absolute', left: 40, top: 650, width: 1200, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Text style={{ fontSize: 14, color: '#8B97A8' }}>人工智能导论（IB00308）· 期末大作业</Text>
+        <Text style={{ fontSize: 15, color: '#0E3F8C', fontWeight: 'bold' }}>13 / 15</Text>
+    </Box>
+</Slide>
